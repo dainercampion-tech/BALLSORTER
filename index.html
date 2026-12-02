@@ -71,14 +71,12 @@
       font-family: 'Fredoka', 'Outfit', sans-serif;
     }
 
-    /* Tipografía fluida legible en laptop y móvil */
     .ui-title  { font-size: clamp(1.1rem, 2.2vw, 1.7rem); }
     .ui-sub    { font-size: clamp(0.82rem, 1.3vw, 1.05rem); }
     .ui-body   { font-size: clamp(0.82rem, 1.25vw, 1.02rem); }
     .ui-label  { font-size: clamp(0.72rem, 1.05vw, 0.9rem); }
     .ui-micro  { font-size: clamp(0.66rem, 0.95vw, 0.82rem); }
 
-    /* Escena de fondo ilustrada + capa ambiental animada */
     #bg-scene-layer {
       position: fixed;
       inset: 0;
@@ -128,7 +126,6 @@
       -webkit-backdrop-filter: blur(20px);
     }
 
-    /* Tablero principal adaptable a cualquier altura/anchura móvil */
     .board-area {
       flex: 1 1 auto;
       min-height: 0;
@@ -162,7 +159,6 @@
       width: 100%;
     }
 
-    /* Tubo */
     .tube-wrapper {
       position: relative;
       display: flex;
@@ -238,7 +234,6 @@
       z-index: 8;
     }
 
-    /* Pelotitas / Esferas */
     .ball-piece {
       width: var(--ball-d, 40px);
       height: var(--ball-d, 40px);
@@ -264,7 +259,6 @@
       pointer-events: none;
     }
 
-    /* Pelota superior flotando cuando el tubo está seleccionado */
     .ball-piece.floating-top {
       transform: translateY(var(--float-y, -38px)) scale(1.12);
       z-index: 30;
@@ -291,7 +285,6 @@
       100% { transform: translateY(0) scale(1); }
     }
 
-    /* Pelota oculta (?) */
     .ball-piece.mystery {
       background: radial-gradient(circle at 32% 28%, #64748b, var(--mystery-bg) 72%) !important;
       color: var(--mystery-text);
@@ -336,7 +329,6 @@
       animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    /* Sendero visual tipo Candy Crush */
     .saga-path-container {
       position: relative;
       width: 100%;
@@ -422,9 +414,7 @@
   <div id="ambient-layer"></div>
   <canvas id="fx-canvas"></canvas>
 
-  <!-- Cabecera Principal Compacta y Adaptable -->
   <header class="w-full max-w-5xl mx-auto px-2 sm:px-3 pt-1 pb-0.5 flex items-center justify-between gap-1 z-20 shrink-0">
-    <!-- Botón Sendero de Niveles -->
     <button id="btn-map" class="glass-panel px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl flex items-center gap-1.5 hover:scale-[1.03] active:scale-95 transition font-bold shadow-sm shrink-0">
       <span class="text-base sm:text-xl">🗺️</span>
       <div class="text-left leading-tight">
@@ -433,7 +423,6 @@
       </div>
     </button>
 
-    <!-- Centro: Título del juego, Nivel y Métricas -->
     <div class="flex flex-col items-center text-center min-w-0 flex-1 px-1">
       <div class="font-game font-bold tracking-wide text-amber-300 drop-shadow text-[10px] sm:ui-micro uppercase truncate max-w-full">
         BALL SORT - DAINER
@@ -453,7 +442,6 @@
       </div>
     </div>
 
-    <!-- Derecha: Diamantes, Personalizar, Guía y Ajustes -->
     <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <div class="glass-panel px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl flex items-center gap-1 font-extrabold text-xs sm:ui-sub shadow-sm" title="Tus Diamantes">
         <span>💎</span>
@@ -471,7 +459,6 @@
     </div>
   </header>
 
-  <!-- Barra de estado / Instrucción contextual -->
   <div class="w-full max-w-3xl mx-auto px-2.5 pt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-xs sm:ui-body z-20 shrink-0 min-h-[22px]">
     <span id="level-desc" class="opacity-95 text-center font-semibold drop-shadow-sm leading-tight">Toca un tubo para elevar la pelotita y otro para moverla</span>
     <span id="lock-status-pill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] sm:ui-label bg-amber-500/25 border border-amber-400/50 text-amber-200 font-bold">
@@ -482,7 +469,6 @@
     </button>
   </div>
 
-  <!-- Aviso discreto de Sin Movimientos Posibles -->
   <div id="no-moves-banner" class="hidden w-full max-w-lg mx-auto px-2.5 pt-1 z-20 shrink-0">
     <div class="glass-modal px-3 py-1.5 rounded-2xl border border-amber-400/50 flex items-center justify-between gap-2 text-[11px] sm:ui-label shadow-lg">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -500,12 +486,10 @@
     </div>
   </div>
 
-  <!-- Tablero Central -->
   <main class="board-area" id="board-area">
     <div id="tubes-grid" class="tubes-grid"></div>
   </main>
 
-  <!-- Dock Inferior: Reiniciar Nivel + Poderes Opcionales por Diamantes -->
   <footer class="w-full max-w-3xl mx-auto px-2 pb-1.5 sm:pb-3 pt-0.5 z-20 shrink-0">
     <div id="powers-dock" class="flex items-center justify-center gap-1.5 sm:gap-3 py-0.5"></div>
   </footer>
@@ -595,7 +579,7 @@
     </div>
   </div>
 
-  <!-- Modal Personalización (Fondos Ilustrados y Pelotitas Creativas) -->
+  <!-- Modal Personalización -->
   <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
     <div class="glass-modal w-full max-w-lg max-h-[86dvh] rounded-3xl p-4 sm:p-5 flex flex-col shadow-2xl">
       <div class="flex items-center justify-between mb-3">
@@ -673,15 +657,11 @@
     </div>
   </div>
 
-  <!-- Toast Flotante -->
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass-modal ui-body font-bold shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 text-center max-w-[90vw]"></div>
 
   <script>
     const STORAGE_KEY = 'ball_sort_dainer_v1';
 
-    /**
-     * PALETA DE COLORES + IDENTIDAD DE DEPORTES Y PLANETAS
-     */
     const COLOR_PALETTE = [
       { id: 'cyan',    name: 'Cian',      hex: '#06b6d4', light: '#67e8f9', dark: '#0e7490', glow: 'rgba(6, 182, 212, 0.65)',   sport: 'tennis',     planet: 'uranus' },
       { id: 'orange',  name: 'Naranja',   hex: '#f97316', light: '#fdba74', dark: '#c2410c', glow: 'rgba(249, 115, 22, 0.65)',  sport: 'basketball', planet: 'mars' },
@@ -694,9 +674,6 @@
       { id: 'lime',    name: 'Lima',      hex: '#84cc16', light: '#bef264', dark: '#4d7c0f', glow: 'rgba(132, 204, 22, 0.65)',  sport: 'golf',       planet: 'moon' }
     ];
 
-    /**
-     * CATÁLOGO DE PODERES OPCIONALES (SIN BOTÓN DE REBOBINAR)
-     */
     const POWERS_CATALOG = [
       {
         id: 'extraTube',
@@ -750,9 +727,6 @@
       }
     ];
 
-    /**
-     * FONDOS ESCÉNICOS ILUSTRADOS DESBLOQUEABLES
-     */
     const BACKGROUNDS_CATALOG = [
       { id: 'crystal',  name: 'Laboratorio Cristal', unlockLevel: 1,  particleColor: 'rgba(167, 139, 250, 0.5)' },
       { id: 'stadium',  name: 'Estadio Nocturno',    unlockLevel: 10, particleColor: 'rgba(250, 204, 21, 0.55)' },
@@ -762,9 +736,6 @@
       { id: 'sunset',   name: 'Desierto Dorado',     unlockLevel: 100,particleColor: 'rgba(251, 146, 60, 0.65)' }
     ];
 
-    /**
-     * SKINS CREATIVAS DE PELOTITAS
-     */
     const SKINS_CATALOG = [
       { id: 'crystal', name: 'Esferas Cristal',    unlockLevel: 1,  desc: 'Esferas brillantes clásicas de color' },
       { id: 'sports',  name: 'Pelotas Deportivas', unlockLevel: 10, desc: 'Costuras de béisbol, baloncesto, fútbol y más' },
@@ -773,9 +744,6 @@
       { id: 'gem',     name: 'Gemas Facetadas',    unlockLevel: 85, desc: 'Cristales facetados luminosos' }
     ];
 
-    /**
-     * REGIONES DEL SENDERO (300 NIVELES = 10 REGIONES DE 30 NIVELES)
-     */
     const REGIONS = [
       { id: 1,  range: [1, 30],   name: 'Jardín de Cristal',  bg: 'linear-gradient(180deg, #1e1b4b, #0f172a)' },
       { id: 2,  range: [31, 60],  name: 'Estadio Estelar',    bg: 'linear-gradient(180deg, #064e3b, #022c22)' },
@@ -789,9 +757,6 @@
       { id: 10, range: [271,300], name: 'Cumbre Suprema',     bg: 'linear-gradient(180deg, #1e1b4b, #090d16)' }
     ];
 
-    /**
-     * SINTETIZADOR DE AUDIO
-     */
     class SoundFX {
       constructor(muted = false) {
         this.ctx = null;
@@ -846,9 +811,6 @@
       }
     }
 
-    /**
-     * GENERADOR DE ESCENARIOS ILUSTRADOS SVG PARA LOS FONDOS
-     */
     function renderBackgroundScene(bgId) {
       const container = document.getElementById('bg-scene-layer');
       if (!container) return;
@@ -988,9 +950,6 @@
       }
     }
 
-    /**
-     * RENDERIZADOR DE PELOTITAS CREATIVAS (DEPORTES, PLANETAS, CANICAS, GEMAS, CRISTAL)
-     */
     function buildBallArtworkSVG(colorObj, skinId) {
       if (skinId === 'sports') {
         const s = colorObj.sport;
@@ -1107,9 +1066,6 @@
       </svg>`;
     }
 
-    /**
-     * PRNG DETERMINISTA
-     */
     function createRNG(seed) {
       let a = seed >>> 0;
       return function() {
@@ -1121,7 +1077,7 @@
     }
 
     /**
-     * CONFIGURACIÓN DE LOS 300 NIVELES PROGRESIVOS CON VARIEDAD DE TUBOS Y CAPACIDADES
+     * CONFIGURACIÓN PROGRESIVA HASTA NIVEL 300 (MÁXIMO 11 TUBOS EN TOTAL PARA NO SATURAR LA VISTA)
      */
     function getLevelConfig(level) {
       const clamped = Math.max(1, Math.min(300, level));
@@ -1141,7 +1097,7 @@
         const colors = clamped <= 16 ? 5 : 6;
         const mixed = clamped % 3 === 0;
         const caps = mixed
-          ? [5, 5, 3, 3, ...Array(colors - 4).fill(4), 4, 4]
+          ? [5, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 4, 4]
           : Array(colors + 2).fill(4);
         return {
           level: clamped, colors, emptyTubes: 2,
@@ -1156,7 +1112,7 @@
         const colors = clamped <= 42 ? 6 : 7;
         const variant = clamped % 3;
         const caps = variant === 1
-          ? [5, 5, 3, 3, ...Array(colors - 4).fill(4), 4, 4]
+          ? [5, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 4, 4]
           : Array(colors + 2).fill(4);
         return {
           level: clamped, colors, emptyTubes: 2,
@@ -1174,7 +1130,7 @@
         const variant = clamped % 4;
         let caps = Array(colors + 2).fill(4);
         if (variant === 1) caps = Array(colors + 2).fill(5);
-        if (variant === 2) caps = [6, 5, 3, 3, ...Array(colors - 4).fill(4), 5, 4];
+        if (variant === 2) caps = [6, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 5, 4];
 
         return {
           level: clamped, colors, emptyTubes: 2,
@@ -1192,7 +1148,7 @@
         const variant = clamped % 4;
         let caps = Array(colors + 2).fill(4);
         if (variant === 1) caps = Array(colors + 2).fill(5);
-        if (variant === 2) caps = [6, 6, 3, 3, ...Array(colors - 4).fill(4), 5, 4];
+        if (variant === 2) caps = [6, 6, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 5, 4];
 
         return {
           level: clamped, colors, emptyTubes: 2,
@@ -1222,9 +1178,6 @@
       };
     }
 
-    /**
-     * GENERADOR DE NIVELES 100% RESOLUBLES POR MEZCLA INVERSA VALIDADA
-     */
     function generateSolvableLevel(level) {
       const cfg = getLevelConfig(level);
       const rng = createRNG(level * 104729 + 9187);
@@ -1331,15 +1284,13 @@
       return { config: cfg, tubes: structuredTubes, parMoves };
     }
 
-    /**
-     * MOTOR PRINCIPAL DE BALL SORT - DAINER
-     */
     class BallSortDainerApp {
       constructor() {
         this.state = this.loadState();
         this.sfx = new SoundFX(this.state.muted);
 
         this.tubes = [];
+        this.colorTotals = {};
         this.selectedIndex = null;
         this.activePower = null;
         this.powerStepSource = null;
@@ -1363,7 +1314,6 @@
         this.loadLevel(this.state.currentLevel);
         this.startFxLoop();
 
-        // Reajuste tras estabilizar viewport PWA standalone
         setTimeout(() => {
           this.resizeCanvas();
           this.render();
@@ -1537,6 +1487,16 @@
         ).join('|');
       }
 
+      recomputeColorTotals() {
+        const totals = {};
+        this.tubes.forEach(t => {
+          t.layers.forEach(l => {
+            totals[l.color] = (totals[l.color] || 0) + 1;
+          });
+        });
+        this.colorTotals = totals;
+      }
+
       loadLevel(level) {
         this.state.currentLevel = level;
         this.saveState();
@@ -1545,6 +1505,7 @@
         this.config = generated.config;
         this.tubes = generated.tubes;
         this.parMoves = generated.parMoves;
+        this.recomputeColorTotals();
 
         this.selectedIndex = null;
         this.activePower = null;
@@ -1596,12 +1557,23 @@
         return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
       }
 
+      /**
+       * CORREGIDO: Un tubo solo se considera completado si reúne TODAS las pelotitas
+       * de ese color presentes en el nivel, sin ocultas (?) y sin candado.
+       */
       isTubeCompleted(tube) {
-        if (tube.locked) return false;
-        if (tube.layers.length !== tube.capacity) return false;
+        if (tube.locked || tube.layers.length === 0) return false;
         if (tube.layers.some(l => l.hidden)) return false;
-        const first = tube.layers[0].color;
-        return tube.layers.every(l => l.color === first);
+        const firstColor = tube.layers[0].color;
+        if (!tube.layers.every(l => l.color === firstColor)) return false;
+        const expectedTotal = this.colorTotals[firstColor] || tube.layers.length;
+        return tube.layers.length === expectedTotal && tube.layers.length <= tube.capacity;
+      }
+
+      isBoardSolved() {
+        const hasAnyBall = this.tubes.some(t => t.layers.length > 0);
+        if (!hasAnyBall) return false;
+        return this.tubes.every(t => t.layers.length === 0 || this.isTubeCompleted(t));
       }
 
       countCompletedTubes() {
@@ -1620,12 +1592,21 @@
         this.lockStatusEl.classList.remove('hidden');
       }
 
+      /**
+       * CORREGIDO: Verifica si existe algún movimiento legal real, incluyendo vaciar
+       * tubos llenos de menor capacidad hacia tubos con espacio disponible.
+       */
       hasAnyValidMove() {
         for (let i = 0; i < this.tubes.length; i++) {
           const src = this.tubes[i];
-          if (src.locked || src.layers.length === 0 || this.isTubeCompleted(src)) continue;
+          if (src.locked || src.layers.length === 0) continue;
           const topSrc = src.layers[src.layers.length - 1];
           if (topSrc.hidden) continue;
+
+          // Si el tubo ya contiene todas las bolas de ese color y no hay otro tubo con ese color, no necesita moverse
+          const sameColorCount = this.colorTotals[topSrc.color] || src.layers.length;
+          const allOfColorHere = src.layers.length === sameColorCount && src.layers.every(l => l.color === topSrc.color);
+          if (allOfColorHere) continue;
 
           for (let j = 0; j < this.tubes.length; j++) {
             if (i === j) continue;
@@ -1643,8 +1624,7 @@
       }
 
       checkDeadlockState() {
-        const allDone = this.tubes.every(t => t.layers.length === 0 || this.isTubeCompleted(t));
-        if (allDone) {
+        if (this.isBoardSolved()) {
           this.noMovesBanner.classList.add('hidden');
           return;
         }
@@ -1666,9 +1646,6 @@
         this.updateMovesUI();
       }
 
-      /**
-       * DOCK INFERIOR: REINICIAR NIVEL + PODERES OPCIONALES POR DIAMANTES
-       */
       renderDock() {
         this.dockEl.innerHTML = '';
 
@@ -1748,9 +1725,10 @@
           }
           if (!this.spendGems(power.cost)) return;
 
+          const maxCap = Math.max(4, ...this.tubes.map(t => t.capacity));
           this.tubes.push({
             layers: [],
-            capacity: 4,
+            capacity: maxCap,
             locked: false,
             unlockRequirement: 0,
             isExtra: true
@@ -1844,7 +1822,6 @@
         if (this.isAnimating) return;
         const clicked = this.tubes[index];
 
-        // PIPETA LIBRE
         if (this.activePower === 'pipette') {
           if (clicked.locked) {
             this.sfx.invalid();
@@ -1897,7 +1874,6 @@
           }
         }
 
-        // IMÁN DE COLOR
         if (this.activePower === 'magnet') {
           if (clicked.locked || clicked.layers.length === 0) {
             this.sfx.invalid();
@@ -1942,7 +1918,6 @@
           return;
         }
 
-        // JUEGO NORMAL
         if (clicked.locked) {
           this.sfx.invalid();
           this.triggerShake(index);
@@ -2111,8 +2086,7 @@
         }
         this.updateLockPill();
 
-        const allDone = this.tubes.every(t => t.layers.length === 0 || this.isTubeCompleted(t));
-        if (allDone) {
+        if (this.isBoardSolved()) {
           this.noMovesBanner.classList.add('hidden');
           this.handleVictory();
         } else {
@@ -2184,9 +2158,6 @@
         setTimeout(() => this.openModal('victory-modal'), 420);
       }
 
-      /**
-       * RENDERIZADO DEL TABLERO Y PELOTITAS (ADAPTABLE A CUALQUIER PANTALLA MÓVIL)
-       */
       render() {
         const total = this.tubes.length;
         const useTwoRows = total >= 6;
@@ -2203,12 +2174,10 @@
         const gapY = isMobile ? 8 : 20;
         const rimExtra = 10;
 
-        // 1. Ancho disponible real en fila más poblada
         const availW = Math.min(860, screenW - 10);
         let tubeW = Math.floor((availW - gapX * (row1Count - 1)) / row1Count) - rimExtra;
         tubeW = Math.max(28, Math.min(62, tubeW));
 
-        // 2. Alto disponible real por fila descontando pelotita flotante y etiquetas
         const maxCap = Math.max(...this.tubes.map(t => t.capacity));
         const hasMixedCapacities = new Set(this.tubes.map(t => t.capacity)).size > 1;
         const tubePadTop = isMobile ? 24 : 36;
@@ -2219,12 +2188,10 @@
         let maxTubeH = useTwoRows ? availHPerRow : Math.min(220, availHPerRow);
         maxTubeH = Math.max(96, Math.min(220, maxTubeH));
 
-        // 3. Diámetro de esfera limitado tanto por ancho como por altura disponible
         const ballByWidth = tubeW - 7;
         const ballByHeight = Math.floor((maxTubeH - 11 - (maxCap - 1) * 3) / maxCap);
         const ballD = Math.max(18, Math.min(ballByWidth, ballByHeight));
 
-        // Ajustar tubeW si la altura fue el factor limitante
         tubeW = Math.max(28, Math.min(tubeW, ballD + 8));
 
         this.gridEl.style.setProperty('--grid-gap-x', `${gapX}px`);
@@ -2333,9 +2300,6 @@
         this.lastDropped = null;
       }
 
-      /**
-       * SENDERO VISUAL TIPO CANDY CRUSH
-       */
       openSagaMap() {
         const totalStars = Object.values(this.state.starsByLevel).reduce((a, b) => a + b, 0);
         document.getElementById('map-progress-label').textContent =
@@ -2474,9 +2438,6 @@
         if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
 
-      /**
-       * MODAL PERSONALIZACIÓN (FONDOS ILUSTRADOS Y PELOTITAS CREATIVAS)
-       */
       openCustomizeModal() {
         const bgGrid = document.getElementById('bg-options-grid');
         bgGrid.innerHTML = '';
@@ -2577,9 +2538,6 @@
         this.openModal('customize-modal');
       }
 
-      /**
-       * MODAL AJUSTES
-       */
       openSettingsModal() {
         this.updateSettingsUI();
         this.openModal('settings-modal');
@@ -2603,9 +2561,6 @@
           : 'px-3.5 py-2 rounded-xl bg-emerald-500 text-white font-extrabold ui-label';
       }
 
-      /**
-       * MODAL GUÍA DE PODERES
-       */
       openGuideModal() {
         const listEl = document.getElementById('guide-list');
         listEl.innerHTML = '';
@@ -2633,9 +2588,6 @@
         this.openModal('guide-modal');
       }
 
-      /**
-       * PARTÍCULAS DE CELEBRACIÓN
-       */
       spawnBurst(x, y, color) {
         for (let i = 0; i < 32; i++) {
           const angle = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.3;

@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BALL SORT - DAINER</title>
+  <meta name="theme-color" content="#0b0924" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ball Sort" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0b0924;
+      --surface: rgba(255, 255, 255, 0.11);
+      --surface-strong: rgba(16, 13, 44, 0.94);
+      --surface-border: rgba(255, 255, 255, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --tube-glass: rgba(255, 255, 255, 0.09);
+      --tube-border: rgba(255, 255, 255, 0.85);
+      --tube-rim-top: #ffffff;
+      --tube-rim-bot: #cbd5e1;
+      --tube-shadow: rgba(0, 0, 0, 0.55);
+      --accent: #8b5cf6;
+      --mystery-bg: #2e3b55;
+      --mystery-text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100dvh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', 'Outfit', sans-serif;
+    }
+
+    /* Tipografía fluida legible en laptop y móvil */
+    .ui-title  { font-size: clamp(1.2rem, 2.2vw, 1.7rem); }
+    .ui-sub    { font-size: clamp(0.85rem, 1.3vw, 1.05rem); }
+    .ui-body   { font-size: clamp(0.88rem, 1.25vw, 1.02rem); }
+    .ui-label  { font-size: clamp(0.76rem, 1.05vw, 0.9rem); }
+    .ui-micro  { font-size: clamp(0.7rem, 0.95vw, 0.82rem); }
+
+    /* Escena de fondo ilustrada + capa ambiental animada */
+    #bg-scene-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    #bg-scene-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .ambient-particle {
+      position: absolute;
+      border-radius: 999px;
+      animation: floatParticle linear infinite;
+    }
+
+    @keyframes floatParticle {
+      0%   { transform: translateY(105vh) translateX(0) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.85; }
+      85%  { opacity: 0.85; }
+      100% { transform: translateY(-12vh) translateX(25px) rotate(360deg); opacity: 0; }
+    }
+
+    .glass-panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .glass-modal {
+      background: var(--surface-strong);
+      border: 1.5px solid var(--surface-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* Tablero principal */
+    .board-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 12px;
+      position: relative;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .tubes-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .tubes-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    @media (min-width: 640px) {
+      .tubes-grid { gap: 22px; }
+      .tubes-row { gap: 22px; }
+    }
+
+    /* Tubo */
+    .tube-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding-top: 38px;
+      transition: transform 0.22s ease;
+    }
+
+    .tube-wrapper.power-target {
+      animation: pulseTarget 1.1s infinite ease-in-out;
+    }
+
+    .tube-wrapper.locked {
+      cursor: not-allowed;
+    }
+
+    .tube-wrapper.completed .tube-body {
+      box-shadow: 0 0 26px var(--tube-glow, rgba(56, 189, 248, 0.7)), 0 12px 24px var(--tube-shadow);
+    }
+
+    .cap-tag {
+      position: absolute;
+      bottom: -20px;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.72;
+      letter-spacing: 0.03em;
+    }
+
+    .tube-rim {
+      width: calc(var(--tube-w, 54px) + 12px);
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--tube-rim-top) 0%, var(--tube-rim-bot) 68%, rgba(100,116,139,0.9) 100%);
+      border: 1.5px solid var(--tube-border);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.35), inset 0 1px 2px rgba(255,255,255,0.9);
+      z-index: 6;
+      margin-bottom: -3px;
+      position: relative;
+    }
+
+    .tube-body {
+      width: var(--tube-w, 54px);
+      height: var(--tube-h, 190px);
+      border-left: 2.5px solid var(--tube-border);
+      border-right: 2.5px solid var(--tube-border);
+      border-bottom: 3.5px solid var(--tube-border);
+      border-radius: 4px 4px 30px 30px;
+      background: var(--tube-glass);
+      box-shadow: 0 12px 24px var(--tube-shadow), inset 0 0 14px rgba(255,255,255,0.1);
+      position: relative;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      padding: 4px 3px 5px 3px;
+      gap: 3px;
+      transition: box-shadow 0.3s ease;
+    }
+
+    .tube-glass-shine {
+      position: absolute;
+      top: 6px;
+      bottom: 18px;
+      left: 6px;
+      width: 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0.1));
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* Pelotitas / Esferas */
+    .ball-piece {
+      width: var(--ball-d, 40px);
+      height: var(--ball-d, 40px);
+      border-radius: 999px;
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset -4px -5px 9px rgba(0, 0, 0, 0.38),
+        inset 3px 3px 7px rgba(255, 255, 255, 0.5),
+        0 3px 6px rgba(0, 0, 0, 0.42);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    .ball-piece svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Pelota superior flotando cuando el tubo está seleccionado */
+    .ball-piece.floating-top {
+      transform: translateY(var(--float-y, -48px)) scale(1.14);
+      z-index: 30;
+      box-shadow:
+        inset -4px -5px 9px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.65),
+        0 14px 22px rgba(0, 0, 0, 0.55),
+        0 0 18px var(--ball-glow, rgba(255,255,255,0.65));
+      animation: hoverBall 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes hoverBall {
+      from { transform: translateY(var(--float-y, -48px)) scale(1.13); }
+      to   { transform: translateY(calc(var(--float-y, -48px) - 5px)) scale(1.16); }
+    }
+
+    .ball-piece.drop-in {
+      animation: dropBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes dropBounce {
+      0%   { transform: translateY(-34px) scale(1.06); }
+      65%  { transform: translateY(3px) scale(0.95); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    /* Pelota oculta (?) */
+    .ball-piece.mystery {
+      background: radial-gradient(circle at 32% 28%, #64748b, var(--mystery-bg) 72%) !important;
+      color: var(--mystery-text);
+      font-weight: 900;
+      font-size: 1.05rem;
+      border: 1.5px dashed rgba(255,255,255,0.45);
+    }
+
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 2px 2px 27px 27px;
+      background: rgba(10, 14, 32, 0.66);
+      backdrop-filter: blur(3px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9;
+      color: #fff;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .completed-badge {
+      position: absolute;
+      top: 28px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.7);
+      border: 2px solid rgba(255,255,255,0.9);
+      z-index: 12;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Sendero visual tipo Candy Crush */
+    .saga-path-container {
+      position: relative;
+      width: 100%;
+      padding: 16px 0 32px 0;
+    }
+
+    .saga-node-row {
+      position: relative;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .saga-node {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(255,255,255,0.45);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      z-index: 3;
+    }
+
+    .saga-node:hover:not(:disabled) {
+      transform: scale(1.12);
+    }
+
+    .saga-node.current-node {
+      animation: currentPulse 1.5s infinite ease-in-out;
+      border-color: #fde047;
+      box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.3), 0 8px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    @keyframes currentPulse {
+      0%, 100% { transform: scale(1.04); }
+      50%      { transform: scale(1.14); }
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    @keyframes popIn {
+      0%   { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { transform: translateY(-3px) scale(1.02); }
+      50%      { transform: translateY(-9px) scale(1.05); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25%      { transform: translateX(-5px); }
+      75%      { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.25s ease-in-out;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-scene-layer"></div>
+  <div id="ambient-layer"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Cabecera Principal -->
+  <header class="w-full max-w-5xl mx-auto px-3 pt-2.5 pb-1 flex items-center justify-between gap-2 z-20">
+    <!-- Botón Sendero de Niveles -->
+    <button id="btn-map" class="glass-panel px-3 py-2 rounded-2xl flex items-center gap-2 hover:scale-[1.03] active:scale-95 transition font-bold shadow-sm">
+      <span class="text-xl">🗺️</span>
+      <div class="text-left leading-tight">
+        <div class="ui-micro uppercase opacity-80 font-bold">Sendero</div>
+        <div class="ui-label font-extrabold">300 Niveles</div>
+      </div>
+    </button>
+
+    <!-- Centro: Título del juego, Nivel y Métricas -->
+    <div class="flex flex-col items-center text-center">
+      <div class="font-game font-bold tracking-wide text-amber-300 drop-shadow ui-micro uppercase">
+        BALL SORT - DAINER
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="ui-label uppercase tracking-wider opacity-85 font-extrabold">Nivel</span>
+        <span id="level-number" class="font-game ui-title font-bold leading-none bg-gradient-to-r from-amber-200 via-white to-cyan-200 bg-clip-text text-transparent">1</span>
+        <span id="level-badge" class="ml-1 px-2.5 py-0.5 rounded-full ui-micro font-bold tracking-wide bg-white/15 border border-white/25">
+          Clásico
+        </span>
+      </div>
+      <div class="flex items-center gap-2.5 mt-1 ui-micro font-bold opacity-90">
+        <span>Movs: <strong id="moves-counter">0</strong>/<span id="par-counter">12</span></span>
+        <span id="combo-pill" class="hidden px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black shadow-sm">
+          🔥 x2
+        </span>
+      </div>
+    </div>
+
+    <!-- Derecha: Diamantes, Personalizar, Guía y Ajustes -->
+    <div class="flex items-center gap-1.5">
+      <div class="glass-panel px-3 py-1.5 rounded-2xl flex items-center gap-1.5 font-extrabold ui-sub shadow-sm" title="Tus Diamantes">
+        <span>💎</span>
+        <span id="gems-count">50</span>
+      </div>
+      <button id="btn-customize" title="Fondos y Pelotitas" class="glass-panel p-2 rounded-2xl hover:scale-105 active:scale-95 transition text-lg w-10 h-10 flex items-center justify-center">
+        🎨
+      </button>
+      <button id="btn-guide" title="Guía de Poderes" class="glass-panel p-2 rounded-2xl hover:scale-105 active:scale-95 transition font-black ui-sub w-10 h-10 flex items-center justify-center">
+        ?
+      </button>
+      <button id="btn-settings" title="Ajustes" class="glass-panel p-2 rounded-2xl hover:scale-105 active:scale-95 transition text-lg w-10 h-10 flex items-center justify-center">
+        ⚙️
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de estado / Instrucción contextual -->
+  <div class="w-full max-w-3xl mx-auto px-3 pt-1 flex flex-wrap items-center justify-center gap-2 ui-body z-20 min-h-[28px]">
+    <span id="level-desc" class="opacity-95 text-center font-semibold drop-shadow-sm">Toca un tubo para elevar la pelotita y otro para moverla</span>
+    <span id="lock-status-pill" class="hidden px-3 py-0.5 rounded-full ui-label bg-amber-500/25 border border-amber-400/50 text-amber-200 font-bold">
+      🔒 Completa 1 tubo para abrir
+    </span>
+    <button id="btn-cancel-power" class="hidden px-3 py-0.5 rounded-full ui-label bg-rose-500 text-white font-bold shadow hover:brightness-110 transition">
+      Cancelar poder ✕
+    </button>
+  </div>
+
+  <!-- Aviso discreto de Sin Movimientos Posibles -->
+  <div id="no-moves-banner" class="hidden w-full max-w-lg mx-auto px-3 pt-1 z-20">
+    <div class="glass-modal px-3.5 py-2 rounded-2xl border border-amber-400/50 flex items-center justify-between gap-2 ui-label shadow-lg">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">⚠️</span>
+        <span class="font-bold text-amber-200">Sin movimientos válidos disponibles</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="nm-extra" class="px-2.5 py-1 rounded-xl bg-indigo-500 text-white font-bold hover:brightness-110 transition">
+          🧪 +Tubo
+        </button>
+        <button id="nm-restart" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-bold transition">
+          🔄 Reiniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tablero Central -->
+  <main class="board-area" id="board-area">
+    <div id="tubes-grid" class="tubes-grid"></div>
+  </main>
+
+  <!-- Dock Inferior: Reiniciar Nivel + Poderes Opcionales por Diamantes -->
+  <footer class="w-full max-w-3xl mx-auto px-2.5 pb-3 pt-1 z-20">
+    <div id="powers-dock" class="flex items-center justify-center gap-2 sm:gap-3 overflow-x-auto py-1"></div>
+  </footer>
+
+  <!-- Modal de Victoria -->
+  <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-modal w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl">
+      <div class="text-xs font-black uppercase tracking-widest text-amber-300 mb-1">BALL SORT - DAINER</div>
+      <div class="w-16 h-16 mx-auto mb-2 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30">
+        🏆
+      </div>
+      <h2 class="font-game ui-title font-bold mb-1">¡Nivel Completado!</h2>
+      <div id="victory-stars" class="flex justify-center gap-2 text-3xl my-2">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+      <p id="victory-subtitle" class="ui-body opacity-85 mb-4">¡Excelente estrategia!</p>
+
+      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+        <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+          <div class="ui-micro uppercase opacity-75 font-bold">Movs</div>
+          <div id="stat-moves" class="ui-sub font-black">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+          <div class="ui-micro uppercase opacity-75 font-bold">Combo</div>
+          <div id="stat-combo" class="ui-sub font-black text-amber-300">x1</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+          <div class="ui-micro uppercase opacity-75 font-bold">Diamantes</div>
+          <div id="stat-gems" class="ui-sub font-black text-cyan-300">+15 💎</div>
+        </div>
+      </div>
+
+      <div id="victory-unlock-banner" class="hidden mb-4 p-2.5 rounded-2xl bg-gradient-to-r from-indigo-500/35 to-purple-500/35 border border-indigo-400/50 ui-label font-bold text-indigo-100"></div>
+
+      <button id="btn-next-level" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-black ui-sub shadow-lg shadow-teal-500/35 hover:brightness-110 active:scale-95 transition">
+        Siguiente Nivel →
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Nuevo Poder Desbloqueado -->
+  <div id="unlock-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-2 border-indigo-400/60">
+      <div class="inline-block px-3 py-1 rounded-full bg-indigo-500/35 border border-indigo-400/50 text-indigo-200 ui-micro font-extrabold uppercase tracking-wider mb-3">
+        🎉 ¡Nuevo Poder Disponible!
+      </div>
+      <div id="unlock-icon" class="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-4xl shadow-xl">
+        🧪
+      </div>
+      <h3 id="unlock-title" class="font-game ui-title font-bold mb-1">Nombre del Poder</h3>
+      <p id="unlock-desc" class="ui-body opacity-90 leading-relaxed mb-3">
+        Descripción del poder.
+      </p>
+      <div id="unlock-cost-tag" class="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 ui-label font-extrabold mb-3">
+        Costo: 30 💎
+      </div>
+      <div id="unlock-tip" class="p-3 rounded-2xl bg-white/10 border border-white/15 ui-label opacity-85 mb-5 text-left">
+        💡 Consejo de uso
+      </div>
+      <button id="btn-close-unlock" class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black ui-sub shadow-lg hover:brightness-110 active:scale-95 transition">
+        ¡Entendido!
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Sendero Visual tipo Candy Crush (300 Niveles) -->
+  <div id="map-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal w-full max-w-lg h-[88dvh] rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-white/15 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game ui-title font-bold leading-tight">BALL SORT - DAINER</h2>
+          <p id="map-progress-label" class="ui-label opacity-80">Nivel 1 / 300 • ⭐ 0 / 900</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-jump-current" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black ui-micro shadow hover:brightness-110 transition">
+            Ir al Actual
+          </button>
+          <button id="btn-close-map" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition font-bold ui-sub">✕</button>
+        </div>
+      </div>
+
+      <div id="region-pills" class="flex gap-1.5 overflow-x-auto px-3 py-2.5 border-b border-white/15 custom-scroll shrink-0"></div>
+
+      <div id="saga-scroll-area" class="flex-1 overflow-y-auto custom-scroll relative">
+        <div id="saga-content" class="saga-path-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Personalización (Fondos Ilustrados y Pelotitas Creativas) -->
+  <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-modal w-full max-w-lg max-h-[86dvh] rounded-3xl p-5 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-game ui-title font-bold">Fondos y Pelotitas</h2>
+          <p class="ui-label opacity-80">Desbloquea escenarios y estilos subiendo de nivel</p>
+        </div>
+        <button id="btn-close-customize" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition font-bold ui-sub">✕</button>
+      </div>
+
+      <div class="overflow-y-auto custom-scroll pr-1 space-y-5 flex-1">
+        <div>
+          <h3 class="ui-label font-extrabold uppercase tracking-wider opacity-85 mb-2.5">Escenarios de Fondo</h3>
+          <div id="bg-options-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+        <div>
+          <h3 class="ui-label font-extrabold uppercase tracking-wider opacity-85 mb-2.5">Estilo de Pelotitas</h3>
+          <div id="skin-options-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajustes -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-modal w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-game ui-title font-bold">Ajustes</h2>
+        <button id="btn-close-settings" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition font-bold ui-sub">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15">
+          <div class="font-extrabold ui-body mb-1">Modo de Transferencia</div>
+          <p class="ui-label opacity-80 mb-3">Elige cómo mover pelotitas iguales al tocar el tubo destino:</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="opt-transfer-one" class="py-2.5 px-2 rounded-xl ui-label font-extrabold border transition">
+              1 por 1
+            </button>
+            <button id="opt-transfer-chain" class="py-2.5 px-2 rounded-xl ui-label font-extrabold border transition">
+              Todas seguidas
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between">
+          <div>
+            <div class="font-extrabold ui-body">Efectos de Sonido</div>
+            <div class="ui-label opacity-75">Sonidos al mover y completar</div>
+          </div>
+          <button id="btn-toggle-sound" class="px-3.5 py-2 rounded-xl bg-indigo-500 text-white font-extrabold ui-label">
+            Activado
+          </button>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 ui-label text-emerald-200 flex items-center gap-2">
+          <span>💾</span>
+          <span>Tu progreso, diamantes y desbloqueos se guardan automáticamente en este dispositivo.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Guía de Poderes -->
+  <div id="guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-modal w-full max-w-lg max-h-[85dvh] rounded-3xl p-5 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-game ui-title font-bold">Guía de Poderes Opcionales</h2>
+          <p class="ui-label opacity-80">Todos los niveles son 100% resolubles sin poderes</p>
+        </div>
+        <button id="btn-close-guide" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition font-bold ui-sub">✕</button>
+      </div>
+      <div id="guide-list" class="space-y-2.5 overflow-y-auto custom-scroll pr-1 flex-1 text-left"></div>
+    </div>
+  </div>
+
+  <!-- Toast Flotante -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass-modal ui-body font-bold shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 text-center"></div>
+
+  <script>
+    const STORAGE_KEY = 'ball_sort_dainer_v1';
+
+    /**
+     * PALETA DE COLORES + IDENTIDAD DE DEPORTES Y PLANETAS
+     */
+    const COLOR_PALETTE = [
+      { id: 'cyan',    name: 'Cian',      hex: '#06b6d4', light: '#67e8f9', dark: '#0e7490', glow: 'rgba(6, 182, 212, 0.65)',   sport: 'tennis',     planet: 'uranus' },
+      { id: 'orange',  name: 'Naranja',   hex: '#f97316', light: '#fdba74', dark: '#c2410c', glow: 'rgba(249, 115, 22, 0.65)',  sport: 'basketball', planet: 'mars' },
+      { id: 'crimson', name: 'Carmesí',   hex: '#f43f5e', light: '#fda4af', dark: '#be123c', glow: 'rgba(244, 63, 94, 0.65)',   sport: 'baseball',   planet: 'jupiter' },
+      { id: 'emerald', name: 'Esmeralda', hex: '#10b981', light: '#6ee7b7', dark: '#047857', glow: 'rgba(16, 185, 129, 0.65)',  sport: 'soccer',     planet: 'earth' },
+      { id: 'amber',   name: 'Ámbar',     hex: '#eab308', light: '#fde047', dark: '#a16207', glow: 'rgba(234, 179, 8, 0.65)',   sport: 'volleyball', planet: 'saturn' },
+      { id: 'violet',  name: 'Violeta',   hex: '#8b5cf6', light: '#c4b5fd', dark: '#5b21b6', glow: 'rgba(139, 92, 246, 0.65)',  sport: 'bowling',    planet: 'neptune' },
+      { id: 'magenta', name: 'Magenta',   hex: '#ec4899', light: '#f9a8d4', dark: '#9d174d', glow: 'rgba(236, 72, 153, 0.65)',  sport: 'billiard',   planet: 'venus' },
+      { id: 'cobalt',  name: 'Cobalto',   hex: '#3b82f6', light: '#93c5fd', dark: '#1d4ed8', glow: 'rgba(59, 130, 246, 0.65)',  sport: 'rugby',      planet: 'mercury' },
+      { id: 'lime',    name: 'Lima',      hex: '#84cc16', light: '#bef264', dark: '#4d7c0f', glow: 'rgba(132, 204, 22, 0.65)',  sport: 'golf',       planet: 'moon' }
+    ];
+
+    /**
+     * CATÁLOGO DE PODERES OPCIONALES (SIN BOTÓN DE REBOBINAR)
+     */
+    const POWERS_CATALOG = [
+      {
+        id: 'extraTube',
+        unlockLevel: 4,
+        icon: '🧪',
+        name: 'Tubo Auxiliar',
+        shortName: '+1 Tubo',
+        cost: 40,
+        desc: 'Añade un tubo vacío extra al tablero (máximo 2 por nivel) para darte espacio de maniobra.',
+        tip: 'Ideal cuando te quedas sin huecos libres para reorganizar pelotitas atrapadas.'
+      },
+      {
+        id: 'pipette',
+        unlockLevel: 10,
+        icon: '💉',
+        name: 'Pipeta Libre',
+        shortName: 'Pipeta',
+        cost: 30,
+        desc: 'Mueve la pelotita superior de cualquier tubo hacia otro tubo con espacio, sin importar si los colores coinciden.',
+        tip: 'Activa la Pipeta, toca el tubo origen y después cualquier tubo destino con espacio.'
+      },
+      {
+        id: 'magnet',
+        unlockLevel: 18,
+        icon: '🧲',
+        name: 'Imán de Color',
+        shortName: 'Imán',
+        cost: 35,
+        desc: 'Toca un tubo y atrae automáticamente hacia él todas las pelotitas superiores libres de ese mismo color.',
+        tip: 'Excelente para juntar de un solo toque varias pelotitas iguales dispersas arriba.'
+      },
+      {
+        id: 'xray',
+        unlockLevel: 28,
+        icon: '🔮',
+        name: 'Visión Arcana',
+        shortName: 'Revelar',
+        cost: 25,
+        desc: 'Revela todas las pelotitas ocultas (?) del nivel y abre al instante cualquier tubo sellado con candado.',
+        tip: 'Úsalo en niveles con incógnitas (?) o candados para planificar con total claridad.'
+      },
+      {
+        id: 'shuffle',
+        unlockLevel: 40,
+        icon: '🌪️',
+        name: 'Mezcla Cósmica',
+        shortName: 'Mezclar',
+        cost: 35,
+        desc: 'Reordena las pelotitas de los tubos incompletos manteniendo intactos los tubos que ya terminaste.',
+        tip: 'Si sientes que el tablero se enredó demasiado, dale una redistribución nueva.'
+      }
+    ];
+
+    /**
+     * FONDOS ESCÉNICOS ILUSTRADOS DESBLOQUEABLES
+     */
+    const BACKGROUNDS_CATALOG = [
+      { id: 'crystal',  name: 'Laboratorio Cristal', unlockLevel: 1,  particleColor: 'rgba(167, 139, 250, 0.5)' },
+      { id: 'stadium',  name: 'Estadio Nocturno',    unlockLevel: 10, particleColor: 'rgba(250, 204, 21, 0.55)' },
+      { id: 'galaxy',   name: 'Galaxia Profunda',    unlockLevel: 25, particleColor: 'rgba(244, 114, 182, 0.65)' },
+      { id: 'ocean',    name: 'Fondo Marino',        unlockLevel: 45, particleColor: 'rgba(103, 232, 249, 0.6)' },
+      { id: 'snow',     name: 'Cumbre Nevada',       unlockLevel: 70, particleColor: 'rgba(255, 255, 255, 0.85)' },
+      { id: 'sunset',   name: 'Desierto Dorado',     unlockLevel: 100,particleColor: 'rgba(251, 146, 60, 0.65)' }
+    ];
+
+    /**
+     * SKINS CREATIVAS DE PELOTITAS
+     */
+    const SKINS_CATALOG = [
+      { id: 'crystal', name: 'Esferas Cristal',    unlockLevel: 1,  desc: 'Esferas brillantes clásicas de color' },
+      { id: 'sports',  name: 'Pelotas Deportivas', unlockLevel: 10, desc: 'Costuras de béisbol, baloncesto, fútbol y más' },
+      { id: 'planets', name: 'Planetas Cósmicos',  unlockLevel: 25, desc: 'Anillos, cráteres y bandas planetarias' },
+      { id: 'marbles', name: 'Canicas de Vidrio',  unlockLevel: 50, desc: 'Remolinos internos y reflejos de canica' },
+      { id: 'gem',     name: 'Gemas Facetadas',    unlockLevel: 85, desc: 'Cristales facetados luminosos' }
+    ];
+
+    /**
+     * REGIONES DEL SENDERO (300 NIVELES = 10 REGIONES DE 30 NIVELES)
+     */
+    const REGIONS = [
+      { id: 1,  range: [1, 30],   name: 'Jardín de Cristal',  bg: 'linear-gradient(180deg, #1e1b4b, #0f172a)' },
+      { id: 2,  range: [31, 60],  name: 'Estadio Estelar',    bg: 'linear-gradient(180deg, #064e3b, #022c22)' },
+      { id: 3,  range: [61, 90],  name: 'Órbita Lunar',       bg: 'linear-gradient(180deg, #311042, #170726)' },
+      { id: 4,  range: [91, 120], name: 'Arrecife Azul',      bg: 'linear-gradient(180deg, #0c4a6e, #082f49)' },
+      { id: 5,  range: [121,150], name: 'Cumbre Glacial',     bg: 'linear-gradient(180deg, #1e3a8a, #172554)' },
+      { id: 6,  range: [151,180], name: 'Cañón Ámbar',        bg: 'linear-gradient(180deg, #7c2d12, #431407)' },
+      { id: 7,  range: [181,210], name: 'Bosque Esmeralda',   bg: 'linear-gradient(180deg, #065f46, #042f2e)' },
+      { id: 8,  range: [211,240], name: 'Nebulosa Violeta',   bg: 'linear-gradient(180deg, #4c1d95, #2e1065)' },
+      { id: 9,  range: [241,270], name: 'Crisol Solar',       bg: 'linear-gradient(180deg, #831843, #500724)' },
+      { id: 10, range: [271,300], name: 'Cumbre Suprema',     bg: 'linear-gradient(180deg, #1e1b4b, #090d16)' }
+    ];
+
+    /**
+     * SINTETIZADOR DE AUDIO
+     */
+    class SoundFX {
+      constructor(muted = false) {
+        this.ctx = null;
+        this.muted = muted;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      tone(f1, f2, dur, type = 'sine', vol = 0.12, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, t);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.01);
+      }
+      select()   { this.tone(480, 740, 0.08, 'sine', 0.11); }
+      deselect() { this.tone(540, 340, 0.07, 'sine', 0.09); }
+      invalid()  { this.tone(175, 130, 0.12, 'sawtooth', 0.07); }
+      drop(step = 0) {
+        const f = 360 + step * 65;
+        this.tone(f, f * 1.38, 0.085, 'triangle', 0.13);
+      }
+      tubeComplete(combo = 1) {
+        const boost = Math.min(4, combo - 1) * 45;
+        [523.25 + boost, 659.25 + boost, 783.99 + boost, 1046.5 + boost].forEach((n, i) =>
+          this.tone(n, n, 0.22, 'sine', 0.13, i * 0.055)
+        );
+      }
+      power() {
+        [440, 587.33, 880, 1174.66].forEach((n, i) =>
+          this.tone(n, n * 1.04, 0.18, 'triangle', 0.12, i * 0.045)
+        );
+      }
+      win() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((n, i) =>
+          this.tone(n, n, 0.4, 'triangle', 0.14, i * 0.065)
+        );
+      }
+    }
+
+    /**
+     * GENERADOR DE ESCENARIOS ILUSTRADOS SVG PARA LOS FONDOS
+     */
+    function renderBackgroundScene(bgId) {
+      const container = document.getElementById('bg-scene-layer');
+      if (!container) return;
+
+      if (bgId === 'stadium') {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="stadSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#05192d"/>
+                <stop offset="65%" stop-color="#0a3622"/>
+                <stop offset="100%" stop-color="#06281e"/>
+              </linearGradient>
+              <radialGradient id="spotL" cx="0.15" cy="0.15" r="0.7">
+                <stop offset="0%" stop-color="rgba(254, 249, 195, 0.35)"/>
+                <stop offset="100%" stop-color="rgba(254, 249, 195, 0)"/>
+              </radialGradient>
+              <radialGradient id="spotR" cx="0.85" cy="0.15" r="0.7">
+                <stop offset="0%" stop-color="rgba(254, 249, 195, 0.35)"/>
+                <stop offset="100%" stop-color="rgba(254, 249, 195, 0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#stadSky)"/>
+            <polygon points="90,70 460,520 0,520" fill="url(#spotL)"/>
+            <polygon points="710,70 800,520 340,520" fill="url(#spotR)"/>
+            <rect x="76" y="45" width="32" height="22" rx="4" fill="#fef08a" opacity="0.9"/>
+            <rect x="692" y="45" width="32" height="22" rx="4" fill="#fef08a" opacity="0.9"/>
+            <path d="M0,450 Q400,390 800,450 L800,600 L0,600 Z" fill="#0d4a2e" opacity="0.75"/>
+            <ellipse cx="400" cy="520" rx="220" ry="38" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
+            <circle cx="400" cy="520" r="10" fill="rgba(255,255,255,0.25)"/>
+          </svg>
+        `;
+      } else if (bgId === 'galaxy') {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="galCore" cx="0.5" cy="0.32" r="0.75">
+                <stop offset="0%" stop-color="#3b0764"/>
+                <stop offset="50%" stop-color="#170b3b"/>
+                <stop offset="100%" stop-color="#050312"/>
+              </radialGradient>
+              <radialGradient id="nebula1" cx="0.25" cy="0.25" r="0.45">
+                <stop offset="0%" stop-color="rgba(236, 72, 153, 0.28)"/>
+                <stop offset="100%" stop-color="rgba(236, 72, 153, 0)"/>
+              </radialGradient>
+              <radialGradient id="nebula2" cx="0.78" cy="0.65" r="0.5">
+                <stop offset="0%" stop-color="rgba(56, 189, 248, 0.25)"/>
+                <stop offset="100%" stop-color="rgba(56, 189, 248, 0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#galCore)"/>
+            <rect width="800" height="600" fill="url(#nebula1)"/>
+            <rect width="800" height="600" fill="url(#nebula2)"/>
+            <g transform="translate(650,130)">
+              <circle r="34" fill="#f59e0b" opacity="0.55"/>
+              <ellipse rx="68" ry="16" fill="none" stroke="#fde047" stroke-width="5" opacity="0.45" transform="rotate(-18)"/>
+            </g>
+            <circle cx="130" cy="140" r="22" fill="#818cf8" opacity="0.35"/>
+            <g fill="#ffffff" opacity="0.75">
+              <circle cx="95" cy="75" r="2"/><circle cx="230" cy="110" r="1.6"/><circle cx="380" cy="60" r="2.2"/>
+              <circle cx="520" cy="95" r="1.5"/><circle cx="720" cy="240" r="2"/><circle cx="180" cy="420" r="1.8"/>
+              <circle cx="610" cy="460" r="2.2"/><circle cx="440" cy="210" r="1.4"/><circle cx="310" cy="510" r="1.7"/>
+            </g>
+          </svg>
+        `;
+      } else if (bgId === 'ocean') {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="45%" stop-color="#0369a1"/>
+                <stop offset="100%" stop-color="#041e36"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#seaGrad)"/>
+            <polygon points="180,0 260,0 380,600 120,600" fill="rgba(255,255,255,0.08)"/>
+            <polygon points="480,0 560,0 680,600 410,600" fill="rgba(255,255,255,0.07)"/>
+            <path d="M0,530 Q200,490 400,535 T800,520 L800,600 L0,600 Z" fill="#032842"/>
+            <path d="M70,600 Q55,540 75,490 Q90,440 70,395" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" opacity="0.45"/>
+            <path d="M105,600 Q120,545 100,495 Q85,450 105,415" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" opacity="0.4"/>
+            <path d="M710,600 Q695,530 715,470 Q730,420 710,375" fill="none" stroke="#14b8a6" stroke-width="11" stroke-linecap="round" opacity="0.45"/>
+          </svg>
+        `;
+      } else if (bgId === 'snow') {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="snowSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="55%" stop-color="#1e3a8a"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#snowSky)"/>
+            <circle cx="640" cy="110" r="34" fill="#f8fafc" opacity="0.8"/>
+            <polygon points="0,560 220,250 450,560" fill="#1e293b"/>
+            <polygon points="220,250 155,342 195,330 220,355 248,328 282,340" fill="#f8fafc" opacity="0.9"/>
+            <polygon points="300,560 560,210 800,560" fill="#0f172a"/>
+            <polygon points="560,210 485,312 528,298 560,328 592,296 632,312" fill="#e2e8f0" opacity="0.92"/>
+            <path d="M0,530 Q400,495 800,535 L800,600 L0,600 Z" fill="#e0f2fe" opacity="0.85"/>
+          </svg>
+        `;
+      } else if (bgId === 'sunset') {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="sunSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#31102f"/>
+                <stop offset="48%" stop-color="#9a3412"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#sunSky)"/>
+            <circle cx="400" cy="340" r="110" fill="#fde047" opacity="0.45"/>
+            <path d="M0,430 Q220,370 460,435 T800,415 L800,600 L0,600 Z" fill="#7c2d12" opacity="0.8"/>
+            <path d="M0,495 Q320,445 620,505 T800,490 L800,600 L0,600 Z" fill="#451a03"/>
+          </svg>
+        `;
+      } else {
+        container.innerHTML = `
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="crysGrad" cx="0.25" cy="0.2" r="0.85">
+                <stop offset="0%" stop-color="#2e1065"/>
+                <stop offset="55%" stop-color="#140c38"/>
+                <stop offset="100%" stop-color="#070518"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#crysGrad)"/>
+            <polygon points="80,600 120,450 165,600" fill="rgba(139,92,246,0.2)"/>
+            <polygon points="145,600 185,490 225,600" fill="rgba(167,139,250,0.16)"/>
+            <polygon points="620,600 665,440 715,600" fill="rgba(56,189,248,0.18)"/>
+            <polygon points="695,600 735,495 775,600" fill="rgba(139,92,246,0.18)"/>
+          </svg>
+        `;
+      }
+    }
+
+    /**
+     * RENDERIZADOR DE PELOTITAS CREATIVAS (DEPORTES, PLANETAS, CANICAS, GEMAS, CRISTAL)
+     */
+    function buildBallArtworkSVG(colorObj, skinId) {
+      if (skinId === 'sports') {
+        const s = colorObj.sport;
+        if (s === 'basketball') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="${colorObj.hex}"/>
+            <path d="M30,1 L30,59 M1,30 L59,30 M10,9 Q28,30 10,51 M50,9 Q32,30 50,51" fill="none" stroke="rgba(15,23,42,0.72)" stroke-width="2.6"/>
+            <ellipse cx="20" cy="16" rx="9" ry="5" fill="rgba(255,255,255,0.4)" transform="rotate(-25 20 16)"/>
+          </svg>`;
+        }
+        if (s === 'baseball') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="#f8fafc"/>
+            <circle cx="30" cy="30" r="28" fill="${colorObj.hex}" opacity="0.22"/>
+            <path d="M13,8 Q27,30 13,52 M47,8 Q33,30 47,52" fill="none" stroke="${colorObj.dark}" stroke-width="2.8" stroke-dasharray="4 3"/>
+            <ellipse cx="20" cy="16" rx="8" ry="4.5" fill="rgba(255,255,255,0.65)" transform="rotate(-25 20 16)"/>
+          </svg>`;
+        }
+        if (s === 'soccer') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="#f8fafc"/>
+            <circle cx="30" cy="30" r="28" fill="${colorObj.hex}" opacity="0.28"/>
+            <polygon points="30,19 40,26 36,38 24,38 20,26" fill="${colorObj.dark}"/>
+            <path d="M30,19 L30,4 M40,26 L54,20 M36,38 L46,52 M24,38 L14,52 M20,26 L6,20" stroke="${colorObj.dark}" stroke-width="2.4"/>
+            <ellipse cx="20" cy="15" rx="8" ry="4" fill="rgba(255,255,255,0.6)" transform="rotate(-25 20 15)"/>
+          </svg>`;
+        }
+        if (s === 'tennis') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="${colorObj.hex}"/>
+            <path d="M11,11 Q31,30 11,49 M49,11 Q29,30 49,49" fill="none" stroke="#ffffff" stroke-width="3.2" opacity="0.9"/>
+            <ellipse cx="20" cy="16" rx="8" ry="4.5" fill="rgba(255,255,255,0.45)" transform="rotate(-25 20 16)"/>
+          </svg>`;
+        }
+        if (s === 'volleyball') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="${colorObj.hex}"/>
+            <path d="M30,30 L30,1 M30,30 L56,44 M30,30 L4,44 M14,10 Q30,18 46,10" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5"/>
+            <ellipse cx="20" cy="16" rx="8" ry="4.5" fill="rgba(255,255,255,0.45)" transform="rotate(-25 20 16)"/>
+          </svg>`;
+        }
+        if (s === 'billiard') {
+          return `<svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="29" fill="${colorObj.hex}"/>
+            <circle cx="30" cy="30" r="13" fill="#ffffff"/>
+            <text x="30" y="35" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">8</text>
+            <ellipse cx="19" cy="15" rx="8" ry="4" fill="rgba(255,255,255,0.5)" transform="rotate(-25 19 15)"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="29" fill="${colorObj.hex}"/>
+          <circle cx="24" cy="21" r="3.4" fill="#0f172a" opacity="0.75"/>
+          <circle cx="35" cy="21" r="3.4" fill="#0f172a" opacity="0.75"/>
+          <circle cx="29.5" cy="30" r="3.4" fill="#0f172a" opacity="0.75"/>
+          <ellipse cx="19" cy="14" rx="7" ry="4" fill="rgba(255,255,255,0.48)" transform="rotate(-25 19 14)"/>
+        </svg>`;
+      }
+
+      if (skinId === 'planets') {
+        const p = colorObj.planet;
+        const hasRing = p === 'saturn' || p === 'uranus';
+        return `<svg viewBox="0 0 60 60">
+          <defs>
+            <radialGradient id="pl_${colorObj.id}" cx="32%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="${colorObj.light}"/>
+              <stop offset="55%" stop-color="${colorObj.hex}"/>
+              <stop offset="100%" stop-color="${colorObj.dark}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="30" cy="30" r="${hasRing ? 22 : 28}" fill="url(#pl_${colorObj.id})"/>
+          <path d="M6,24 Q30,30 54,24 M5,35 Q30,41 55,35" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3"/>
+          <circle cx="22" cy="22" r="4" fill="rgba(0,0,0,0.2)"/>
+          <circle cx="38" cy="37" r="5" fill="rgba(0,0,0,0.18)"/>
+          ${hasRing ? `<ellipse cx="30" cy="31" rx="28" ry="8.5" fill="none" stroke="#fef08a" stroke-width="3.6" opacity="0.88" transform="rotate(-20 30 31)"/>` : ''}
+        </svg>`;
+      }
+
+      if (skinId === 'marbles') {
+        return `<svg viewBox="0 0 60 60">
+          <defs>
+            <radialGradient id="mb_${colorObj.id}" cx="30%" cy="26%" r="74%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.85)"/>
+              <stop offset="30%" stop-color="${colorObj.light}"/>
+              <stop offset="75%" stop-color="${colorObj.hex}"/>
+              <stop offset="100%" stop-color="${colorObj.dark}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="30" cy="30" r="29" fill="url(#mb_${colorObj.id})"/>
+          <path d="M12,44 C18,16 42,44 48,16" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" opacity="0.55"/>
+          <path d="M16,48 C24,24 38,42 45,22" fill="none" stroke="${colorObj.dark}" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+          <ellipse cx="19" cy="15" rx="8.5" ry="4.5" fill="rgba(255,255,255,0.75)" transform="rotate(-28 19 15)"/>
+        </svg>`;
+      }
+
+      if (skinId === 'gem') {
+        return `<svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="29" fill="${colorObj.dark}"/>
+          <polygon points="30,3 54,18 54,42 30,57 6,42 6,18" fill="${colorObj.hex}"/>
+          <polygon points="30,11 45,21 45,39 30,49 15,39 15,21" fill="${colorObj.light}" opacity="0.55"/>
+          <polygon points="30,3 45,21 30,11 15,21" fill="#ffffff" opacity="0.45"/>
+        </svg>`;
+      }
+
+      return `<svg viewBox="0 0 60 60">
+        <defs>
+          <radialGradient id="cr_${colorObj.id}" cx="32%" cy="26%" r="72%">
+            <stop offset="0%" stop-color="${colorObj.light}"/>
+            <stop offset="52%" stop-color="${colorObj.hex}"/>
+            <stop offset="100%" stop-color="${colorObj.dark}"/>
+          </radialGradient>
+        </defs>
+        <circle cx="30" cy="30" r="29" fill="url(#cr_${colorObj.id})"/>
+        <ellipse cx="20" cy="15" rx="9.5" ry="5" fill="rgba(255,255,255,0.68)" transform="rotate(-28 20 15)"/>
+      </svg>`;
+    }
+
+    /**
+     * PRNG DETERMINISTA
+     */
+    function createRNG(seed) {
+      let a = seed >>> 0;
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /**
+     * CONFIGURACIÓN DE LOS 300 NIVELES PROGRESIVOS CON VARIEDAD DE TUBOS Y CAPACIDADES
+     */
+    function getLevelConfig(level) {
+      const clamped = Math.max(1, Math.min(300, level));
+
+      if (clamped <= 8) {
+        const colors = clamped <= 3 ? 3 : 4;
+        return {
+          level: clamped, colors, emptyTubes: 2,
+          capacities: Array(colors + 2).fill(4),
+          mysteryMode: false, mysteryDepth: 0, lockedCount: 0,
+          modeTag: 'Clásico',
+          desc: 'Toca un tubo para elevar la pelotita y otro para moverla'
+        };
+      }
+
+      if (clamped <= 25) {
+        const colors = clamped <= 16 ? 5 : 6;
+        const mixed = clamped % 3 === 0;
+        const caps = mixed
+          ? [5, 5, 3, 3, ...Array(colors - 4).fill(4), 4, 4]
+          : Array(colors + 2).fill(4);
+        return {
+          level: clamped, colors, emptyTubes: 2,
+          capacities: caps,
+          mysteryMode: false, mysteryDepth: 0, lockedCount: 0,
+          modeTag: mixed ? 'Tubos Mixtos' : 'Clásico',
+          desc: mixed ? 'Combina tubos altos (5) y compactos (3) con estrategia' : 'Ordena cada color en su propio tubo'
+        };
+      }
+
+      if (clamped <= 60) {
+        const colors = clamped <= 42 ? 6 : 7;
+        const variant = clamped % 3;
+        const caps = variant === 1
+          ? [5, 5, 3, 3, ...Array(colors - 4).fill(4), 4, 4]
+          : Array(colors + 2).fill(4);
+        return {
+          level: clamped, colors, emptyTubes: 2,
+          capacities: caps,
+          mysteryMode: variant === 2,
+          mysteryDepth: clamped <= 42 ? 1 : 2,
+          lockedCount: 0,
+          modeTag: variant === 2 ? 'Incógnitas ?' : (variant === 1 ? 'Tubos Mixtos' : 'Estrategia'),
+          desc: variant === 2 ? 'Descubre las pelotitas ocultas (?) liberando las superiores' : 'Aprovecha los 2 tubos libres para maniobrar'
+        };
+      }
+
+      if (clamped <= 120) {
+        const colors = clamped <= 90 ? 7 : 8;
+        const variant = clamped % 4;
+        let caps = Array(colors + 2).fill(4);
+        if (variant === 1) caps = Array(colors + 2).fill(5);
+        if (variant === 2) caps = [6, 5, 3, 3, ...Array(colors - 4).fill(4), 5, 4];
+
+        return {
+          level: clamped, colors, emptyTubes: 2,
+          capacities: caps,
+          mysteryMode: variant === 3,
+          mysteryDepth: 2,
+          lockedCount: clamped % 5 === 0 ? 1 : 0,
+          modeTag: variant === 1 ? 'Tubos Altos (5)' : (variant === 2 ? 'Asimétrico' : (clamped % 5 === 0 ? 'Tubo Sellado 🔒' : 'Avanzado')),
+          desc: clamped % 5 === 0 ? 'Completa 1 tubo para abrir el tubo sellado' : 'Planifica cada movimiento para lograr 3 estrellas'
+        };
+      }
+
+      if (clamped <= 210) {
+        const colors = clamped <= 165 ? 8 : 9;
+        const variant = clamped % 4;
+        let caps = Array(colors + 2).fill(4);
+        if (variant === 1) caps = Array(colors + 2).fill(5);
+        if (variant === 2) caps = [6, 6, 3, 3, ...Array(colors - 4).fill(4), 5, 4];
+
+        return {
+          level: clamped, colors, emptyTubes: 2,
+          capacities: caps,
+          mysteryMode: variant === 0 || variant === 3,
+          mysteryDepth: 2,
+          lockedCount: clamped % 3 === 0 ? 1 : 0,
+          modeTag: variant === 2 ? 'Asimétrico' : (clamped % 3 === 0 ? 'Tubo Sellado 🔒' : 'Experto'),
+          desc: 'Combina tubos de distinto tamaño con cabeza fría'
+        };
+      }
+
+      const colors = 9;
+      const variant = clamped % 4;
+      let caps = Array(colors + 2).fill(5);
+      if (variant === 1) caps = [6, 6, 5, 3, 3, 5, 5, 5, 4, 5, 5];
+      if (variant === 2) caps = Array(colors + 2).fill(4);
+
+      return {
+        level: clamped, colors, emptyTubes: 2,
+        capacities: caps,
+        mysteryMode: variant === 0 || variant === 3,
+        mysteryDepth: 2,
+        lockedCount: clamped % 2 === 0 ? 1 : 0,
+        modeTag: 'Gran Maestro',
+        desc: 'Desafío maestro: 100% resoluble con pura lógica'
+      };
+    }
+
+    /**
+     * GENERADOR DE NIVELES 100% RESOLUBLES POR MEZCLA INVERSA VALIDADA
+     */
+    function generateSolvableLevel(level) {
+      const cfg = getLevelConfig(level);
+      const rng = createRNG(level * 104729 + 9187);
+
+      const paletteCopy = [...COLOR_PALETTE];
+      for (let i = paletteCopy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [paletteCopy[i], paletteCopy[j]] = [paletteCopy[j], paletteCopy[i]];
+      }
+      const chosenColors = paletteCopy.slice(0, cfg.colors);
+
+      const totalTubes = cfg.colors + cfg.emptyTubes;
+      const capacities = cfg.capacities;
+      let tubes = [];
+
+      for (let i = 0; i < cfg.colors; i++) {
+        tubes.push(Array(capacities[i]).fill(chosenColors[i].id));
+      }
+      for (let e = 0; e < cfg.emptyTubes; e++) {
+        tubes.push([]);
+      }
+
+      const steps = 170 + cfg.colors * 26;
+      let lastFrom = -1;
+      let lastTo = -1;
+
+      for (let s = 0; s < steps; s++) {
+        const nonEmpty = [];
+        const hasSpace = [];
+        for (let t = 0; t < totalTubes; t++) {
+          if (tubes[t].length > 0) nonEmpty.push(t);
+          if (tubes[t].length < capacities[t]) hasSpace.push(t);
+        }
+        const from = nonEmpty[Math.floor(rng() * nonEmpty.length)];
+        const candidatesTo = hasSpace.filter(t => t !== from && !(from === lastTo && t === lastFrom));
+        if (candidatesTo.length === 0) continue;
+
+        const to = candidatesTo[Math.floor(rng() * candidatesTo.length)];
+        const maxMove = Math.min(tubes[from].length, capacities[to] - tubes[to].length, rng() < 0.7 ? 1 : 2);
+        const count = 1 + Math.floor(rng() * maxMove);
+
+        for (let k = 0; k < count; k++) {
+          tubes[to].push(tubes[from].pop());
+        }
+        lastFrom = from;
+        lastTo = to;
+      }
+
+      const allBalls = [];
+      for (let t = 0; t < totalTubes; t++) {
+        while (tubes[t].length > 0) allBalls.push(tubes[t].pop());
+      }
+
+      let filledTubes = [];
+      let cursor = 0;
+      for (let i = 0; i < cfg.colors; i++) {
+        const cap = capacities[i];
+        filledTubes.push(allBalls.slice(cursor, cursor + cap));
+        cursor += cap;
+      }
+
+      for (let i = 0; i < cfg.colors; i++) {
+        const stack = filledTubes[i];
+        if (stack.length > 0 && stack.every(c => c === stack[0])) {
+          const nextIdx = (i + 1) % cfg.colors;
+          const topA = stack.length - 1;
+          const topB = filledTubes[nextIdx].length - 1;
+          const tmp = stack[topA];
+          stack[topA] = filledTubes[nextIdx][topB];
+          filledTubes[nextIdx][topB] = tmp;
+        }
+      }
+
+      const combinedTubes = [
+        ...filledTubes,
+        ...Array.from({ length: cfg.emptyTubes }, () => [])
+      ];
+
+      const lockedIndices = new Set();
+      if (cfg.lockedCount > 0) {
+        lockedIndices.add(Math.floor(rng() * cfg.colors));
+      }
+
+      const structuredTubes = combinedTubes.map((stack, idx) => {
+        const isLocked = lockedIndices.has(idx);
+        const layers = stack.map((colorId, layerIdx) => {
+          const distFromTop = stack.length - 1 - layerIdx;
+          const hidden = cfg.mysteryMode && distFromTop > 0 && distFromTop <= cfg.mysteryDepth;
+          return { color: colorId, hidden };
+        });
+
+        return {
+          layers,
+          capacity: capacities[idx],
+          locked: isLocked,
+          unlockRequirement: isLocked ? 1 : 0,
+          isExtra: false
+        };
+      });
+
+      const totalBalls = filledTubes.reduce((acc, s) => acc + s.length, 0);
+      const parMoves = Math.round(totalBalls * 0.78 + cfg.colors * 1.4);
+
+      return { config: cfg, tubes: structuredTubes, parMoves };
+    }
+
+    /**
+     * MOTOR PRINCIPAL DE BALL SORT - DAINER
+     */
+    class BallSortDainerApp {
+      constructor() {
+        this.state = this.loadState();
+        this.sfx = new SoundFX(this.state.muted);
+
+        this.tubes = [];
+        this.selectedIndex = null;
+        this.activePower = null;
+        this.powerStepSource = null;
+        this.isAnimating = false;
+        this.lastDropped = null;
+
+        this.movesCount = 0;
+        this.countedSignatures = new Set();
+        this.parMoves = 12;
+        this.combo = 0;
+        this.maxCombo = 1;
+        this.movesSinceComplete = 0;
+
+        this.canvas = document.getElementById('fx-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+
+        this.initDOM();
+        this.applyVisualCustomization();
+        this.updateGemsUI();
+        this.loadLevel(this.state.currentLevel);
+        this.startFxLoop();
+      }
+
+      loadState() {
+        const defaults = {
+          maxUnlocked: 1,
+          currentLevel: 1,
+          gems: 50,
+          starsByLevel: {},
+          seenPowers: [],
+          transferMode: 'one',
+          muted: false,
+          bgId: 'crystal',
+          skinId: 'crystal'
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          const merged = { ...defaults, ...parsed };
+          if (merged.currentLevel > merged.maxUnlocked) merged.currentLevel = merged.maxUnlocked;
+          return merged;
+        } catch (e) {
+          return defaults;
+        }
+      }
+
+      saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        } catch (e) {}
+      }
+
+      initDOM() {
+        this.gridEl = document.getElementById('tubes-grid');
+        this.levelNumEl = document.getElementById('level-number');
+        this.levelBadgeEl = document.getElementById('level-badge');
+        this.levelDescEl = document.getElementById('level-desc');
+        this.movesCounterEl = document.getElementById('moves-counter');
+        this.parCounterEl = document.getElementById('par-counter');
+        this.lockStatusEl = document.getElementById('lock-status-pill');
+        this.comboPillEl = document.getElementById('combo-pill');
+        this.cancelPowerBtn = document.getElementById('btn-cancel-power');
+        this.noMovesBanner = document.getElementById('no-moves-banner');
+        this.dockEl = document.getElementById('powers-dock');
+        this.toastEl = document.getElementById('toast');
+
+        document.getElementById('btn-cancel-power').addEventListener('click', () => this.cancelActivePower());
+
+        document.getElementById('nm-extra').addEventListener('click', () => {
+          const extraPower = POWERS_CATALOG.find(p => p.id === 'extraTube');
+          this.triggerPower(extraPower);
+        });
+        document.getElementById('nm-restart').addEventListener('click', () => {
+          this.loadLevel(this.state.currentLevel);
+          this.showToast('Nivel reiniciado');
+        });
+
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+          this.closeModal('victory-modal');
+          const next = Math.min(300, this.state.currentLevel + 1);
+          this.loadLevel(next);
+        });
+
+        document.getElementById('btn-close-unlock').addEventListener('click', () => this.closeModal('unlock-modal'));
+
+        document.getElementById('btn-map').addEventListener('click', () => this.openSagaMap());
+        document.getElementById('btn-close-map').addEventListener('click', () => this.closeModal('map-modal'));
+        document.getElementById('btn-jump-current').addEventListener('click', () => this.scrollMapToCurrent());
+
+        document.getElementById('btn-customize').addEventListener('click', () => this.openCustomizeModal());
+        document.getElementById('btn-close-customize').addEventListener('click', () => this.closeModal('customize-modal'));
+
+        document.getElementById('btn-settings').addEventListener('click', () => this.openSettingsModal());
+        document.getElementById('btn-close-settings').addEventListener('click', () => this.closeModal('settings-modal'));
+
+        document.getElementById('opt-transfer-one').addEventListener('click', () => {
+          this.state.transferMode = 'one';
+          this.saveState();
+          this.updateSettingsUI();
+          this.showToast('Modo: 1 pelotita por toque');
+        });
+        document.getElementById('opt-transfer-chain').addEventListener('click', () => {
+          this.state.transferMode = 'chain';
+          this.saveState();
+          this.updateSettingsUI();
+          this.showToast('Modo: Todas las compatibles seguidas');
+        });
+        document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+          this.state.muted = !this.state.muted;
+          this.sfx.muted = this.state.muted;
+          this.saveState();
+          this.updateSettingsUI();
+        });
+
+        document.getElementById('btn-guide').addEventListener('click', () => this.openGuideModal());
+        document.getElementById('btn-close-guide').addEventListener('click', () => this.closeModal('guide-modal'));
+
+        window.addEventListener('resize', () => {
+          this.resizeCanvas();
+          this.render();
+        });
+        this.resizeCanvas();
+      }
+
+      openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      resizeCanvas() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      }
+
+      applyVisualCustomization() {
+        document.body.className = `bg-${this.state.bgId} skin-${this.state.skinId}`;
+        renderBackgroundScene(this.state.bgId);
+
+        const layer = document.getElementById('ambient-layer');
+        layer.innerHTML = '';
+        const bgObj = BACKGROUNDS_CATALOG.find(b => b.id === this.state.bgId) || BACKGROUNDS_CATALOG[0];
+        const count = this.state.bgId === 'crystal' ? 12 : 22;
+
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement('div');
+          p.className = 'ambient-particle';
+          const size = 3 + (i % 5) * 1.8;
+          p.style.width = `${size}px`;
+          p.style.height = `${size}px`;
+          p.style.left = `${(i * 19 + 7) % 100}%`;
+          p.style.background = bgObj.particleColor;
+          p.style.animationDuration = `${9 + (i % 7) * 2.5}s`;
+          p.style.animationDelay = `${-(i * 1.3)}s`;
+          layer.appendChild(p);
+        }
+      }
+
+      updateGemsUI() {
+        document.getElementById('gems-count').textContent = this.state.gems;
+        this.saveState();
+      }
+
+      showToast(msg) {
+        this.toastEl.textContent = msg;
+        this.toastEl.style.opacity = '1';
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          this.toastEl.style.opacity = '0';
+        }, 2100);
+      }
+
+      getBoardSignature() {
+        return this.tubes.map(t =>
+          `${t.locked ? 'L' : 'U'}:${t.layers.map(l => l.color + (l.hidden ? '?' : '')).join(',')}`
+        ).join('|');
+      }
+
+      loadLevel(level) {
+        this.state.currentLevel = level;
+        this.saveState();
+
+        const generated = generateSolvableLevel(level);
+        this.config = generated.config;
+        this.tubes = generated.tubes;
+        this.parMoves = generated.parMoves;
+
+        this.selectedIndex = null;
+        this.activePower = null;
+        this.powerStepSource = null;
+        this.isAnimating = false;
+        this.lastDropped = null;
+
+        this.movesCount = 0;
+        this.countedSignatures = new Set([this.getBoardSignature()]);
+        this.combo = 0;
+        this.maxCombo = 1;
+        this.movesSinceComplete = 0;
+
+        this.levelNumEl.textContent = level;
+        this.levelBadgeEl.textContent = this.config.modeTag;
+        this.levelDescEl.textContent = this.config.desc;
+        this.parCounterEl.textContent = this.parMoves;
+        this.updateMovesUI();
+        this.cancelPowerBtn.classList.add('hidden');
+        this.comboPillEl.classList.add('hidden');
+        this.noMovesBanner.classList.add('hidden');
+
+        this.updateLockPill();
+        this.renderDock();
+        this.render();
+        this.checkNewPowerUnlock(level);
+      }
+
+      updateMovesUI() {
+        this.movesCounterEl.textContent = this.movesCount;
+      }
+
+      checkNewPowerUnlock(level) {
+        const power = POWERS_CATALOG.find(p => p.unlockLevel === level && !this.state.seenPowers.includes(p.id));
+        if (power) {
+          this.state.seenPowers.push(power.id);
+          this.saveState();
+          this.sfx.power();
+          document.getElementById('unlock-icon').textContent = power.icon;
+          document.getElementById('unlock-title').textContent = power.name;
+          document.getElementById('unlock-desc').textContent = power.desc;
+          document.getElementById('unlock-cost-tag').textContent = `Costo de activación: ${power.cost} 💎`;
+          document.getElementById('unlock-tip').textContent = `💡 ${power.tip}`;
+          this.openModal('unlock-modal');
+        }
+      }
+
+      getColorObj(colorId) {
+        return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+      }
+
+      isTubeCompleted(tube) {
+        if (tube.locked) return false;
+        if (tube.layers.length !== tube.capacity) return false;
+        if (tube.layers.some(l => l.hidden)) return false;
+        const first = tube.layers[0].color;
+        return tube.layers.every(l => l.color === first);
+      }
+
+      countCompletedTubes() {
+        return this.tubes.filter(t => this.isTubeCompleted(t)).length;
+      }
+
+      updateLockPill() {
+        const lockedTubes = this.tubes.filter(t => t.locked);
+        if (lockedTubes.length === 0) {
+          this.lockStatusEl.classList.add('hidden');
+          return;
+        }
+        const done = this.countCompletedTubes();
+        const rem = Math.max(1, 1 - done);
+        this.lockStatusEl.textContent = `🔒 Completa ${rem} tubo para abrir`;
+        this.lockStatusEl.classList.remove('hidden');
+      }
+
+      hasAnyValidMove() {
+        for (let i = 0; i < this.tubes.length; i++) {
+          const src = this.tubes[i];
+          if (src.locked || src.layers.length === 0 || this.isTubeCompleted(src)) continue;
+          const topSrc = src.layers[src.layers.length - 1];
+          if (topSrc.hidden) continue;
+
+          for (let j = 0; j < this.tubes.length; j++) {
+            if (i === j) continue;
+            const dst = this.tubes[j];
+            if (dst.locked || dst.layers.length >= dst.capacity) continue;
+            if (dst.layers.length === 0) {
+              if (src.layers.length > 1) return true;
+              continue;
+            }
+            const topDst = dst.layers[dst.layers.length - 1];
+            if (!topDst.hidden && topDst.color === topSrc.color) return true;
+          }
+        }
+        return false;
+      }
+
+      checkDeadlockState() {
+        const allDone = this.tubes.every(t => t.layers.length === 0 || this.isTubeCompleted(t));
+        if (allDone) {
+          this.noMovesBanner.classList.add('hidden');
+          return;
+        }
+        if (!this.hasAnyValidMove()) {
+          this.noMovesBanner.classList.remove('hidden');
+        } else {
+          this.noMovesBanner.classList.add('hidden');
+        }
+      }
+
+      registerMoveIfNewState() {
+        const sig = this.getBoardSignature();
+        if (!this.countedSignatures.has(sig)) {
+          this.countedSignatures.add(sig);
+          this.movesCount++;
+          this.movesSinceComplete++;
+        }
+        this.updateMovesUI();
+      }
+
+      /**
+       * DOCK INFERIOR: REINICIAR NIVEL + PODERES OPCIONALES POR DIAMANTES
+       */
+      renderDock() {
+        this.dockEl.innerHTML = '';
+
+        const restartBtn = document.createElement('button');
+        restartBtn.className = 'glass-panel px-3 py-2 rounded-2xl flex flex-col items-center justify-center min-w-[76px] hover:scale-105 active:scale-95 transition shadow-sm';
+        restartBtn.innerHTML = `
+          <span class="text-lg leading-none">🔄</span>
+          <span class="ui-micro font-extrabold mt-1 whitespace-nowrap">Reiniciar</span>
+          <span class="text-[11px] opacity-80 font-bold">Nivel ${this.state.currentLevel}</span>
+        `;
+        restartBtn.addEventListener('click', () => {
+          this.sfx.deselect();
+          this.loadLevel(this.state.currentLevel);
+          this.showToast('Nivel reiniciado');
+        });
+        this.dockEl.appendChild(restartBtn);
+
+        const unlockedPowers = POWERS_CATALOG.filter(p => this.state.maxUnlocked >= p.unlockLevel);
+
+        unlockedPowers.forEach(power => {
+          const isActive = this.activePower === power.id;
+          const canAfford = this.state.gems >= power.cost;
+
+          const btn = document.createElement('button');
+          btn.className = `glass-panel px-3 py-2 rounded-2xl flex flex-col items-center justify-center min-w-[74px] transition relative shadow-sm ${
+            isActive
+              ? 'ring-2 ring-amber-400 bg-amber-500/30 scale-105'
+              : 'hover:scale-105 active:scale-95'
+          }`;
+
+          btn.innerHTML = `
+            <span class="text-lg leading-none">${power.icon}</span>
+            <span class="ui-micro font-extrabold mt-1 whitespace-nowrap">${power.shortName}</span>
+            <span class="text-[11px] font-extrabold ${canAfford ? 'text-cyan-300' : 'text-rose-300'}">${power.cost} 💎</span>
+          `;
+
+          btn.addEventListener('click', () => this.triggerPower(power));
+          this.dockEl.appendChild(btn);
+        });
+      }
+
+      cancelActivePower() {
+        this.activePower = null;
+        this.powerStepSource = null;
+        this.selectedIndex = null;
+        this.cancelPowerBtn.classList.add('hidden');
+        this.levelDescEl.textContent = this.config.desc;
+        this.renderDock();
+        this.render();
+      }
+
+      spendGems(amount) {
+        if (this.state.gems < amount) {
+          this.sfx.invalid();
+          this.showToast(`Necesitas ${amount} 💎`);
+          return false;
+        }
+        this.state.gems -= amount;
+        this.updateGemsUI();
+        return true;
+      }
+
+      triggerPower(power) {
+        if (this.isAnimating) return;
+
+        if (this.activePower === power.id) {
+          this.cancelActivePower();
+          return;
+        }
+
+        if (power.id === 'extraTube') {
+          const extraCount = this.tubes.filter(t => t.isExtra).length;
+          if (extraCount >= 2) {
+            this.sfx.invalid();
+            this.showToast('Máximo 2 tubos extra por nivel');
+            return;
+          }
+          if (!this.spendGems(power.cost)) return;
+
+          this.tubes.push({
+            layers: [],
+            capacity: 4,
+            locked: false,
+            unlockRequirement: 0,
+            isExtra: true
+          });
+          this.sfx.power();
+          this.showToast('🧪 ¡Tubo auxiliar añadido!');
+          this.checkDeadlockState();
+          this.renderDock();
+          this.render();
+          return;
+        }
+
+        if (power.id === 'xray') {
+          const hasMysteryOrLock = this.tubes.some(t => t.locked || t.layers.some(l => l.hidden));
+          if (!hasMysteryOrLock) {
+            this.sfx.invalid();
+            this.showToast('No hay pelotitas ocultas ni candados aquí');
+            return;
+          }
+          if (!this.spendGems(power.cost)) return;
+
+          this.tubes.forEach(t => {
+            t.locked = false;
+            t.layers.forEach(l => l.hidden = false);
+          });
+          this.sfx.power();
+          this.updateLockPill();
+          this.checkDeadlockState();
+          this.showToast('🔮 ¡Todo revelado y desbloqueado!');
+          this.renderDock();
+          this.render();
+          return;
+        }
+
+        if (power.id === 'shuffle') {
+          const incompleteIdx = this.tubes
+            .map((t, idx) => (!t.locked && !this.isTubeCompleted(t) && t.layers.length > 0 ? idx : -1))
+            .filter(idx => idx !== -1);
+          if (incompleteIdx.length < 2) {
+            this.sfx.invalid();
+            this.showToast('No hay suficientes tubos para mezclar');
+            return;
+          }
+          if (!this.spendGems(power.cost)) return;
+
+          const pool = [];
+          incompleteIdx.forEach(idx => {
+            while (this.tubes[idx].layers.length > 0) pool.push(this.tubes[idx].layers.pop());
+          });
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+          }
+          let ptr = 0;
+          incompleteIdx.forEach(idx => {
+            const cap = this.tubes[idx].capacity;
+            while (this.tubes[idx].layers.length < cap && ptr < pool.length) {
+              this.tubes[idx].layers.push(pool[ptr++]);
+            }
+          });
+
+          this.sfx.power();
+          this.checkDeadlockState();
+          this.showToast('🌪️ ¡Pelotitas redistribuidas!');
+          this.renderDock();
+          this.render();
+          return;
+        }
+
+        if (this.state.gems < power.cost) {
+          this.sfx.invalid();
+          this.showToast(`Necesitas ${power.cost} 💎 para ${power.name}`);
+          return;
+        }
+
+        this.selectedIndex = null;
+        this.activePower = power.id;
+        this.powerStepSource = null;
+        this.cancelPowerBtn.classList.remove('hidden');
+
+        if (power.id === 'pipette') {
+          this.levelDescEl.textContent = '💉 PIPETA: Toca el tubo del que quieres mover la pelotita superior';
+        } else if (power.id === 'magnet') {
+          this.levelDescEl.textContent = '🧲 IMÁN: Toca un tubo para atraer todas las pelotitas superiores de su color';
+        }
+        this.renderDock();
+        this.render();
+      }
+
+      handleTubeClick(index) {
+        if (this.isAnimating) return;
+        const clicked = this.tubes[index];
+
+        // PIPETA LIBRE
+        if (this.activePower === 'pipette') {
+          if (clicked.locked) {
+            this.sfx.invalid();
+            return;
+          }
+          if (this.powerStepSource === null) {
+            if (clicked.layers.length === 0) {
+              this.sfx.invalid();
+              this.showToast('Elige un tubo con pelotitas');
+              return;
+            }
+            this.powerStepSource = index;
+            this.selectedIndex = index;
+            this.sfx.select();
+            this.levelDescEl.textContent = '💉 PIPETA: Toca cualquier tubo destino con espacio libre';
+            this.render();
+            return;
+          } else {
+            if (this.powerStepSource === index) {
+              this.powerStepSource = null;
+              this.selectedIndex = null;
+              this.sfx.deselect();
+              this.levelDescEl.textContent = '💉 PIPETA: Toca el tubo de origen';
+              this.render();
+              return;
+            }
+            if (clicked.layers.length >= clicked.capacity) {
+              this.sfx.invalid();
+              this.showToast('Ese tubo ya está lleno');
+              return;
+            }
+            const power = POWERS_CATALOG.find(p => p.id === 'pipette');
+            if (!this.spendGems(power.cost)) {
+              this.cancelActivePower();
+              return;
+            }
+            const src = this.tubes[this.powerStepSource];
+            const ball = src.layers.pop();
+            ball.hidden = false;
+            clicked.layers.push(ball);
+            if (src.layers.length > 0) src.layers[src.layers.length - 1].hidden = false;
+
+            this.lastDropped = { tubeIdx: index, ballIdx: clicked.layers.length - 1 };
+            this.sfx.power();
+            this.registerMoveIfNewState();
+            this.cancelActivePower();
+            this.checkPostMoveEvents(index);
+            this.render();
+            return;
+          }
+        }
+
+        // IMÁN DE COLOR
+        if (this.activePower === 'magnet') {
+          if (clicked.locked || clicked.layers.length === 0) {
+            this.sfx.invalid();
+            this.showToast('Toca un tubo con pelotitas visibles');
+            return;
+          }
+          const topBall = clicked.layers[clicked.layers.length - 1];
+          if (topBall.hidden) {
+            this.sfx.invalid();
+            return;
+          }
+          const power = POWERS_CATALOG.find(p => p.id === 'magnet');
+          if (!this.spendGems(power.cost)) {
+            this.cancelActivePower();
+            return;
+          }
+
+          const targetColor = topBall.color;
+          let movedCount = 0;
+
+          this.tubes.forEach((t, tIdx) => {
+            if (tIdx === index || t.locked) return;
+            while (
+              clicked.layers.length < clicked.capacity &&
+              t.layers.length > 0 &&
+              !t.layers[t.layers.length - 1].hidden &&
+              t.layers[t.layers.length - 1].color === targetColor
+            ) {
+              clicked.layers.push(t.layers.pop());
+              movedCount++;
+              if (t.layers.length > 0) t.layers[t.layers.length - 1].hidden = false;
+            }
+          });
+
+          this.lastDropped = { tubeIdx: index, ballIdx: clicked.layers.length - 1 };
+          this.sfx.power();
+          this.registerMoveIfNewState();
+          this.showToast(movedCount > 0 ? `🧲 ¡${movedCount} pelotita(s) atraída(s)!` : '🧲 No había más pelotitas libres iguales');
+          this.cancelActivePower();
+          this.checkPostMoveEvents(index);
+          this.render();
+          return;
+        }
+
+        // JUEGO NORMAL
+        if (clicked.locked) {
+          this.sfx.invalid();
+          this.triggerShake(index);
+          this.showToast('Tubo sellado: completa 1 tubo para abrirlo');
+          return;
+        }
+
+        if (this.selectedIndex === null) {
+          if (clicked.layers.length === 0) {
+            this.sfx.invalid();
+            return;
+          }
+          this.selectedIndex = index;
+          this.sfx.select();
+          this.render();
+          return;
+        }
+
+        if (this.selectedIndex === index) {
+          this.selectedIndex = null;
+          this.sfx.deselect();
+          this.render();
+          return;
+        }
+
+        const sourceTube = this.tubes[this.selectedIndex];
+        const moveInfo = this.getValidTransfer(sourceTube, clicked);
+
+        if (!moveInfo.valid) {
+          if (clicked.layers.length > 0 && clicked.layers.length < clicked.capacity) {
+            this.selectedIndex = index;
+            this.sfx.select();
+            this.render();
+          } else {
+            this.sfx.invalid();
+            this.triggerShake(index);
+            this.selectedIndex = null;
+            this.render();
+          }
+          return;
+        }
+
+        const transferCount = this.state.transferMode === 'chain' ? moveInfo.maxCount : 1;
+        this.animateBallTransfer(this.selectedIndex, index, transferCount);
+      }
+
+      getValidTransfer(source, target) {
+        if (source.layers.length === 0 || target.locked || target.layers.length >= target.capacity) {
+          return { valid: false };
+        }
+        const topSrc = source.layers[source.layers.length - 1];
+        if (topSrc.hidden) return { valid: false };
+
+        let contiguous = 0;
+        for (let i = source.layers.length - 1; i >= 0; i--) {
+          const l = source.layers[i];
+          if (!l.hidden && l.color === topSrc.color) contiguous++;
+          else break;
+        }
+
+        const freeSpace = target.capacity - target.layers.length;
+        if (target.layers.length === 0) {
+          return { valid: true, maxCount: Math.min(contiguous, freeSpace), color: topSrc.color };
+        }
+
+        const topDst = target.layers[target.layers.length - 1];
+        if (topDst.hidden || topDst.color !== topSrc.color) {
+          return { valid: false };
+        }
+
+        return { valid: true, maxCount: Math.min(contiguous, freeSpace), color: topSrc.color };
+      }
+
+      animateBallTransfer(fromIdx, toIdx, count) {
+        this.isAnimating = true;
+        this.selectedIndex = null;
+
+        let step = 0;
+        const moveOneBall = () => {
+          const source = this.tubes[fromIdx];
+          const target = this.tubes[toIdx];
+
+          const ball = source.layers.pop();
+          ball.hidden = false;
+          target.layers.push(ball);
+
+          if (source.layers.length > 0) {
+            source.layers[source.layers.length - 1].hidden = false;
+          }
+
+          this.lastDropped = { tubeIdx: toIdx, ballIdx: target.layers.length - 1 };
+          this.sfx.drop(step);
+          this.render();
+
+          step++;
+          if (step < count) {
+            setTimeout(moveOneBall, 130);
+          } else {
+            this.isAnimating = false;
+            this.registerMoveIfNewState();
+            this.checkPostMoveEvents(toIdx);
+            this.renderDock();
+            this.render();
+          }
+        };
+
+        moveOneBall();
+      }
+
+      triggerShake(index) {
+        const el = document.querySelector(`[data-tube-idx="${index}"]`);
+        if (el) {
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+        }
+      }
+
+      checkPostMoveEvents(targetIdx) {
+        const targetTube = this.tubes[targetIdx];
+
+        if (this.isTubeCompleted(targetTube)) {
+          if (this.movesSinceComplete <= 4) {
+            this.combo++;
+          } else {
+            this.combo = 1;
+          }
+          this.movesSinceComplete = 0;
+          if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+          if (this.combo >= 2) {
+            const bonus = this.combo * 3;
+            this.state.gems += bonus;
+            this.updateGemsUI();
+            this.comboPillEl.textContent = `🔥 x${this.combo} (+${bonus} 💎)`;
+            this.comboPillEl.classList.remove('hidden');
+          } else {
+            this.comboPillEl.classList.add('hidden');
+          }
+
+          this.sfx.tubeComplete(this.combo);
+          const el = document.querySelector(`[data-tube-idx="${targetIdx}"] .tube-body`);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            const cObj = this.getColorObj(targetTube.layers[0].color);
+            this.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height * 0.35, cObj.hex);
+          }
+        }
+
+        const completedTotal = this.countCompletedTubes();
+        let unlockedAny = false;
+        this.tubes.forEach((t, idx) => {
+          if (t.locked && completedTotal >= t.unlockRequirement) {
+            t.locked = false;
+            unlockedAny = true;
+            const el = document.querySelector(`[data-tube-idx="${idx}"] .tube-body`);
+            if (el) {
+              const rect = el.getBoundingClientRect();
+              this.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#fde047');
+            }
+          }
+        });
+        if (unlockedAny) {
+          this.sfx.power();
+          this.showToast('🔓 ¡Tubo sellado abierto!');
+        }
+        this.updateLockPill();
+
+        const allDone = this.tubes.every(t => t.layers.length === 0 || this.isTubeCompleted(t));
+        if (allDone) {
+          this.noMovesBanner.classList.add('hidden');
+          this.handleVictory();
+        } else {
+          this.checkDeadlockState();
+        }
+      }
+
+      handleVictory() {
+        this.sfx.win();
+        const lvl = this.state.currentLevel;
+        const isFirstClear = !this.state.starsByLevel[lvl];
+
+        let stars = 1;
+        if (this.movesCount <= this.parMoves) stars = 3;
+        else if (this.movesCount <= Math.ceil(this.parMoves * 1.35)) stars = 2;
+
+        const prevStars = this.state.starsByLevel[lvl] || 0;
+        if (stars > prevStars) {
+          this.state.starsByLevel[lvl] = stars;
+        }
+
+        if (lvl >= this.state.maxUnlocked && lvl < 300) {
+          this.state.maxUnlocked = lvl + 1;
+        }
+
+        const isBoss = lvl % 10 === 0;
+        let rewardGems = 0;
+        if (isFirstClear) {
+          rewardGems = (isBoss ? 25 : 15) + (stars === 3 ? 10 : stars === 2 ? 4 : 0) + (this.maxCombo - 1) * 3;
+        } else {
+          rewardGems = 3;
+        }
+
+        this.state.gems += rewardGems;
+        this.saveState();
+        this.updateGemsUI();
+
+        const starsEl = document.getElementById('victory-stars');
+        starsEl.innerHTML = [1, 2, 3].map(s =>
+          `<span class="${s <= stars ? 'scale-110 drop-shadow' : 'opacity-25 grayscale'}">⭐</span>`
+        ).join('');
+
+        document.getElementById('stat-moves').textContent = `${this.movesCount}/${this.parMoves}`;
+        document.getElementById('stat-combo').textContent = `x${this.maxCombo}`;
+        document.getElementById('stat-gems').textContent = `+${rewardGems} 💎`;
+        document.getElementById('victory-subtitle').textContent = isFirstClear
+          ? (stars === 3 ? '¡Récord perfecto de 3 estrellas!' : `Nivel ${lvl} superado.`)
+          : 'Nivel repetido (recompensa base).';
+
+        const nextLvl = lvl + 1;
+        const newBg = BACKGROUNDS_CATALOG.find(b => b.unlockLevel === nextLvl);
+        const newSkin = SKINS_CATALOG.find(s => s.unlockLevel === nextLvl);
+        const unlockBanner = document.getElementById('victory-unlock-banner');
+        if (newBg || newSkin) {
+          const label = newBg ? `🖼️ Fondo desbloqueado: ${newBg.name}` : `🎨 Pelotitas desbloqueadas: ${newSkin.name}`;
+          unlockBanner.textContent = label;
+          unlockBanner.classList.remove('hidden');
+        } else {
+          unlockBanner.classList.add('hidden');
+        }
+
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => {
+            const c = COLOR_PALETTE[i % COLOR_PALETTE.length];
+            this.spawnBurst(window.innerWidth * (0.2 + i * 0.2), window.innerHeight * 0.34, c.hex);
+          }, i * 110);
+        }
+
+        setTimeout(() => this.openModal('victory-modal'), 420);
+      }
+
+      /**
+       * RENDERIZADO DEL TABLERO Y PELOTITAS
+       */
+      render() {
+        const total = this.tubes.length;
+        const useTwoRows = total >= 6;
+        const row1Count = useTwoRows ? Math.ceil(total / 2) : total;
+
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const gap = screenW >= 640 ? 22 : 11;
+        const availW = Math.min(860, screenW - 24);
+        let tubeW = Math.floor((availW - gap * (row1Count - 1)) / row1Count);
+        tubeW = Math.max(40, Math.min(62, tubeW));
+
+        const maxCap = Math.max(...this.tubes.map(t => t.capacity));
+        const availH = screenH - 235;
+        let maxTubeH = useTwoRows
+          ? Math.floor((availH - 46) / 2)
+          : Math.floor(availH * 0.72);
+        maxTubeH = Math.max(132, Math.min(220, maxTubeH));
+
+        const ballD = Math.min(tubeW - 9, Math.floor((maxTubeH - 12 - (maxCap - 1) * 3) / maxCap));
+        const hasMixedCapacities = new Set(this.tubes.map(t => t.capacity)).size > 1;
+
+        this.gridEl.innerHTML = '';
+
+        const rows = useTwoRows
+          ? [this.tubes.slice(0, row1Count), this.tubes.slice(row1Count)]
+          : [this.tubes];
+
+        let globalIdx = 0;
+        rows.forEach(rowTubes => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'tubes-row';
+
+          rowTubes.forEach(tube => {
+            const idx = globalIdx++;
+            const completed = this.isTubeCompleted(tube);
+            const selected = this.selectedIndex === idx;
+            const isPowerHighlight = (this.activePower === 'pipette' || this.activePower === 'magnet') && !tube.locked;
+
+            const thisTubeH = tube.capacity * ballD + (tube.capacity - 1) * 3 + 12;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `tube-wrapper${tube.locked ? ' locked' : ''}${completed ? ' completed' : ''}${isPowerHighlight && !selected ? ' power-target' : ''}`;
+            wrapper.dataset.tubeIdx = idx;
+            wrapper.style.setProperty('--tube-w', `${tubeW}px`);
+            wrapper.style.setProperty('--tube-h', `${thisTubeH}px`);
+            wrapper.style.setProperty('--ball-d', `${ballD}px`);
+
+            if (completed && tube.layers.length > 0) {
+              wrapper.style.setProperty('--tube-glow', this.getColorObj(tube.layers[0].color).glow);
+            }
+
+            if (completed) {
+              const badge = document.createElement('div');
+              badge.className = 'completed-badge';
+              badge.textContent = '✓';
+              wrapper.appendChild(badge);
+            }
+
+            const rim = document.createElement('div');
+            rim.className = 'tube-rim';
+            wrapper.appendChild(rim);
+
+            const body = document.createElement('div');
+            body.className = 'tube-body';
+
+            const shine = document.createElement('div');
+            shine.className = 'tube-glass-shine';
+            body.appendChild(shine);
+
+            tube.layers.forEach((layer, layerIdx) => {
+              const isTopBall = layerIdx === tube.layers.length - 1;
+              const isFloating = selected && isTopBall;
+              const isJustDropped = this.lastDropped && this.lastDropped.tubeIdx === idx && this.lastDropped.ballIdx === layerIdx;
+
+              const ballEl = document.createElement('div');
+              ballEl.className = `ball-piece${layer.hidden ? ' mystery' : ''}${isFloating ? ' floating-top' : ''}${isJustDropped ? ' drop-in' : ''}`;
+
+              if (layer.hidden) {
+                ballEl.textContent = '?';
+              } else {
+                const cObj = this.getColorObj(layer.color);
+                ballEl.style.setProperty('--ball-glow', cObj.glow);
+                ballEl.innerHTML = buildBallArtworkSVG(cObj, this.state.skinId);
+              }
+
+              if (isFloating) {
+                const emptySlotsAbove = tube.capacity - tube.layers.length;
+                const floatOffset = -(emptySlotsAbove * (ballD + 3) + 34);
+                ballEl.style.setProperty('--float-y', `${floatOffset}px`);
+              }
+
+              body.appendChild(ballEl);
+            });
+
+            if (tube.locked) {
+              const lockOverlay = document.createElement('div');
+              lockOverlay.className = 'lock-overlay';
+              lockOverlay.innerHTML = `
+                <span class="text-xl mb-0.5">🔒</span>
+                <span class="text-[11px] font-extrabold bg-black/60 px-2 py-0.5 rounded-full">1 tubo</span>
+              `;
+              body.appendChild(lockOverlay);
+            }
+
+            wrapper.appendChild(body);
+
+            if (hasMixedCapacities) {
+              const capTag = document.createElement('div');
+              capTag.className = 'cap-tag';
+              capTag.textContent = `${tube.layers.length}/${tube.capacity}`;
+              wrapper.appendChild(capTag);
+            }
+
+            wrapper.addEventListener('click', () => this.handleTubeClick(idx));
+            rowEl.appendChild(wrapper);
+          });
+
+          this.gridEl.appendChild(rowEl);
+        });
+
+        this.lastDropped = null;
+      }
+
+      /**
+       * SENDERO VISUAL TIPO CANDY CRUSH
+       */
+      openSagaMap() {
+        const totalStars = Object.values(this.state.starsByLevel).reduce((a, b) => a + b, 0);
+        document.getElementById('map-progress-label').textContent =
+          `Nivel ${this.state.maxUnlocked} / 300 • ⭐ ${totalStars} / 900`;
+
+        const pillsEl = document.getElementById('region-pills');
+        pillsEl.innerHTML = '';
+        REGIONS.forEach(reg => {
+          const btn = document.createElement('button');
+          btn.className = 'px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 ui-micro font-extrabold whitespace-nowrap transition';
+          btn.textContent = `${reg.range[0]}-${reg.range[1]} ${reg.name}`;
+          btn.addEventListener('click', () => {
+            const targetNode = document.getElementById(`saga-node-${reg.range[0]}`);
+            if (targetNode) targetNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+          pillsEl.appendChild(btn);
+        });
+
+        const contentEl = document.getElementById('saga-content');
+        contentEl.innerHTML = '';
+
+        const offsets = [0, 62, 92, 62, 0, -62, -92, -62];
+
+        REGIONS.slice().reverse().forEach(reg => {
+          const section = document.createElement('div');
+          section.style.background = reg.bg;
+          section.className = 'py-5 px-3 border-b border-white/15 relative';
+
+          const header = document.createElement('div');
+          header.className = 'text-center mb-4';
+          header.innerHTML = `
+            <span class="px-3.5 py-1 rounded-full bg-black/40 border border-white/20 ui-micro font-extrabold uppercase tracking-wider text-amber-200">
+              ${reg.name} (${reg.range[0]} - ${reg.range[1]})
+            </span>
+          `;
+          section.appendChild(header);
+
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const countInRegion = reg.range[1] - reg.range[0] + 1;
+          const rowH = 76;
+          const svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('viewBox', `0 0 320 ${countInRegion * rowH}`);
+          svg.setAttribute('class', 'w-full max-w-[320px] mx-auto block overflow-visible');
+
+          let pathD = '';
+          const levelsDesc = [];
+          for (let l = reg.range[1]; l >= reg.range[0]; l--) levelsDesc.push(l);
+
+          levelsDesc.forEach((lvl, idx) => {
+            const x = 160 + offsets[lvl % offsets.length];
+            const y = idx * rowH + rowH / 2;
+            pathD += (idx === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+          });
+
+          const trailShadow = document.createElementNS(svgNS, 'path');
+          trailShadow.setAttribute('d', pathD);
+          trailShadow.setAttribute('fill', 'none');
+          trailShadow.setAttribute('stroke', 'rgba(0,0,0,0.45)');
+          trailShadow.setAttribute('stroke-width', '14');
+          trailShadow.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(trailShadow);
+
+          const trailLine = document.createElementNS(svgNS, 'path');
+          trailLine.setAttribute('d', pathD);
+          trailLine.setAttribute('fill', 'none');
+          trailLine.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+          trailLine.setAttribute('stroke-width', '6');
+          trailLine.setAttribute('stroke-dasharray', '10 10');
+          trailLine.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(trailLine);
+
+          const nodesWrap = document.createElement('div');
+          nodesWrap.className = 'relative max-w-[320px] mx-auto';
+          nodesWrap.style.marginTop = `-${countInRegion * rowH}px`;
+
+          levelsDesc.forEach(lvl => {
+            const row = document.createElement('div');
+            row.className = 'saga-node-row';
+
+            const unlocked = lvl <= this.state.maxUnlocked;
+            const isCurrent = lvl === this.state.currentLevel;
+            const stars = this.state.starsByLevel[lvl] || 0;
+            const isBoss = lvl % 10 === 0;
+            const unlockPower = POWERS_CATALOG.find(p => p.unlockLevel === lvl);
+
+            const node = document.createElement('button');
+            node.id = `saga-node-${lvl}`;
+            const xOffset = offsets[lvl % offsets.length];
+            node.style.transform = `translateX(${xOffset}px)`;
+
+            let bgClass = 'bg-slate-800/90 text-slate-400 opacity-75 cursor-not-allowed';
+            if (unlocked) {
+              bgClass = isBoss
+                ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950'
+                : 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white';
+            }
+
+            node.className = `saga-node ${bgClass}${isCurrent ? ' current-node' : ''}`;
+
+            const starsStr = unlocked
+              ? (stars > 0 ? '★'.repeat(stars) : (unlockPower ? unlockPower.icon : '•'))
+              : '🔒';
+
+            node.innerHTML = `
+              <span class="ui-body leading-none">${lvl}</span>
+              <span class="text-[11px] leading-none mt-0.5 ${stars > 0 ? 'text-amber-200' : 'opacity-85'}">${starsStr}</span>
+            `;
+
+            if (unlocked) {
+              node.addEventListener('click', () => {
+                this.closeModal('map-modal');
+                this.loadLevel(lvl);
+              });
+            } else {
+              node.addEventListener('click', () => {
+                this.sfx.invalid();
+                this.showToast(`Supera el nivel ${this.state.maxUnlocked} para avanzar`);
+              });
+            }
+
+            row.appendChild(node);
+            nodesWrap.appendChild(row);
+          });
+
+          section.appendChild(svg);
+          section.appendChild(nodesWrap);
+          contentEl.appendChild(section);
+        });
+
+        this.openModal('map-modal');
+        setTimeout(() => this.scrollMapToCurrent(), 60);
+      }
+
+      scrollMapToCurrent() {
+        const node = document.getElementById(`saga-node-${this.state.currentLevel}`);
+        if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      /**
+       * MODAL PERSONALIZACIÓN (FONDOS ILUSTRADOS Y PELOTITAS CREATIVAS)
+       */
+      openCustomizeModal() {
+        const bgGrid = document.getElementById('bg-options-grid');
+        bgGrid.innerHTML = '';
+
+        const bgIcons = {
+          crystal: '🔮',
+          stadium: '🏟️',
+          galaxy: '🌌',
+          ocean: '🐠',
+          snow: '🏔️',
+          sunset: '🏜️'
+        };
+
+        const bgThumbs = {
+          crystal: 'linear-gradient(135deg, #2e1065, #09061a)',
+          stadium: 'linear-gradient(135deg, #05192d, #0d4a2e)',
+          galaxy: 'linear-gradient(135deg, #3b0764, #050312)',
+          ocean: 'linear-gradient(135deg, #0284c7, #041e36)',
+          snow: 'linear-gradient(135deg, #1e3a8a, #38bdf8)',
+          sunset: 'linear-gradient(135deg, #9a3412, #f59e0b)'
+        };
+
+        BACKGROUNDS_CATALOG.forEach(bg => {
+          const unlocked = this.state.maxUnlocked >= bg.unlockLevel;
+          const active = this.state.bgId === bg.id;
+          const card = document.createElement('button');
+          card.className = `p-3 rounded-2xl border text-left transition ${
+            active
+              ? 'border-amber-400 ring-2 ring-amber-400/50 bg-white/15'
+              : unlocked
+                ? 'border-white/15 bg-white/5 hover:bg-white/15'
+                : 'border-white/5 bg-black/30 opacity-60 cursor-not-allowed'
+          }`;
+          card.innerHTML = `
+            <div class="w-full h-12 rounded-xl mb-2 border border-white/20 flex items-center justify-center text-2xl shadow-inner" style="background: ${bgThumbs[bg.id]}">
+              ${bgIcons[bg.id] || '✨'}
+            </div>
+            <div class="font-extrabold ui-micro leading-tight">${bg.name}</div>
+            <div class="text-[11px] mt-0.5 ${unlocked ? 'text-emerald-300 font-bold' : 'text-amber-300'}">
+              ${active ? '✓ En uso' : (unlocked ? 'Disponible' : `🔒 Nivel ${bg.unlockLevel}`)}
+            </div>
+          `;
+          if (unlocked) {
+            card.addEventListener('click', () => {
+              this.state.bgId = bg.id;
+              this.saveState();
+              this.applyVisualCustomization();
+              this.openCustomizeModal();
+            });
+          } else {
+            card.addEventListener('click', () => this.showToast(`Se desbloquea en el Nivel ${bg.unlockLevel}`));
+          }
+          bgGrid.appendChild(card);
+        });
+
+        const skinGrid = document.getElementById('skin-options-grid');
+        skinGrid.innerHTML = '';
+
+        SKINS_CATALOG.forEach(skin => {
+          const unlocked = this.state.maxUnlocked >= skin.unlockLevel;
+          const active = this.state.skinId === skin.id;
+          const card = document.createElement('button');
+          card.className = `p-3 rounded-2xl border text-left transition ${
+            active
+              ? 'border-amber-400 ring-2 ring-amber-400/50 bg-white/15'
+              : unlocked
+                ? 'border-white/15 bg-white/5 hover:bg-white/15'
+                : 'border-white/5 bg-black/30 opacity-60 cursor-not-allowed'
+          }`;
+
+          const previewColors = [COLOR_PALETTE[0], COLOR_PALETTE[1], COLOR_PALETTE[2]];
+          const ballsHtml = previewColors.map(c =>
+            `<span class="inline-block" style="width:24px;height:24px;">${buildBallArtworkSVG(c, skin.id)}</span>`
+          ).join('');
+
+          card.innerHTML = `
+            <div class="w-full h-12 rounded-xl mb-2 bg-black/25 flex items-center justify-center gap-1.5 border border-white/10">
+              ${ballsHtml}
+            </div>
+            <div class="font-extrabold ui-micro leading-tight">${skin.name}</div>
+            <div class="text-[11px] mt-0.5 ${unlocked ? 'text-emerald-300 font-bold' : 'text-amber-300'}">
+              ${active ? '✓ En uso' : (unlocked ? 'Disponible' : `🔒 Nivel ${skin.unlockLevel}`)}
+            </div>
+          `;
+          if (unlocked) {
+            card.addEventListener('click', () => {
+              this.state.skinId = skin.id;
+              this.saveState();
+              this.render();
+              this.openCustomizeModal();
+            });
+          } else {
+            card.addEventListener('click', () => this.showToast(`Se desbloquea en el Nivel ${skin.unlockLevel}`));
+          }
+          skinGrid.appendChild(card);
+        });
+
+        this.openModal('customize-modal');
+      }
+
+      /**
+       * MODAL AJUSTES
+       */
+      openSettingsModal() {
+        this.updateSettingsUI();
+        this.openModal('settings-modal');
+      }
+
+      updateSettingsUI() {
+        const btnOne = document.getElementById('opt-transfer-one');
+        const btnChain = document.getElementById('opt-transfer-chain');
+        if (this.state.transferMode === 'one') {
+          btnOne.className = 'py-2.5 px-2 rounded-xl ui-label font-extrabold border bg-indigo-500 text-white border-indigo-300 shadow';
+          btnChain.className = 'py-2.5 px-2 rounded-xl ui-label font-extrabold border bg-white/5 border-white/15 opacity-75';
+        } else {
+          btnChain.className = 'py-2.5 px-2 rounded-xl ui-label font-extrabold border bg-indigo-500 text-white border-indigo-300 shadow';
+          btnOne.className = 'py-2.5 px-2 rounded-xl ui-label font-extrabold border bg-white/5 border-white/15 opacity-75';
+        }
+
+        const soundBtn = document.getElementById('btn-toggle-sound');
+        soundBtn.textContent = this.state.muted ? 'Silenciado' : 'Activado';
+        soundBtn.className = this.state.muted
+          ? 'px-3.5 py-2 rounded-xl bg-white/15 text-slate-300 font-extrabold ui-label'
+          : 'px-3.5 py-2 rounded-xl bg-emerald-500 text-white font-extrabold ui-label';
+      }
+
+      /**
+       * MODAL GUÍA DE PODERES
+       */
+      openGuideModal() {
+        const listEl = document.getElementById('guide-list');
+        listEl.innerHTML = '';
+
+        POWERS_CATALOG.forEach(p => {
+          const unlocked = this.state.maxUnlocked >= p.unlockLevel;
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-2xl border ${unlocked ? 'bg-white/10 border-white/15' : 'bg-black/30 border-white/5 opacity-65'}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${p.icon}</span>
+                <span class="font-extrabold ui-body">${p.name}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full ui-micro font-bold ${unlocked ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/35' : 'bg-amber-500/20 text-amber-300'}">
+                ${unlocked ? `${p.cost} 💎` : `Nivel ${p.unlockLevel}`}
+              </span>
+            </div>
+            <p class="ui-label opacity-90 leading-relaxed mb-1">${p.desc}</p>
+            <div class="ui-micro opacity-75 italic">💡 ${p.tip}</div>
+          `;
+          listEl.appendChild(card);
+        });
+
+        this.openModal('guide-modal');
+      }
+
+      /**
+       * PARTÍCULAS DE CELEBRACIÓN
+       */
+      spawnBurst(x, y, color) {
+        for (let i = 0; i < 32; i++) {
+          const angle = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.3;
+          const speed = 2.4 + Math.random() * 5;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.8,
+            size: 3.5 + Math.random() * 4.5,
+            color,
+            alpha: 1,
+            decay: 0.02 + Math.random() * 0.015
+          });
+        }
+      }
+
+      startFxLoop() {
+        const tick = () => {
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.14;
+            p.alpha -= p.decay;
+            if (p.alpha <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            this.ctx.save();
+            this.ctx.globalAlpha = p.alpha;
+            this.ctx.fillStyle = p.color;
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.restore();
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.game = new BallSortDainerApp();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js')
+          .catch((err) => console.warn('Error registrando SW:', err));
+      });
+    }
+  </script>
+</body>
+</html>

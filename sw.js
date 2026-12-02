@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ball-sort-dainer-pwa-v1';
+const CACHE_NAME = 'ball-sort-dainer-pwa-v2';
 
 const LOCAL_ASSETS = [
   './',

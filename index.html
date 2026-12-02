@@ -1077,7 +1077,10 @@
     }
 
     /**
-     * CONFIGURACIÓN PROGRESIVA HASTA NIVEL 300 (MÁXIMO 11 TUBOS EN TOTAL PARA NO SATURAR LA VISTA)
+     * CONFIGURACIÓN PROGRESIVA HASTA NIVEL 300:
+     * - Máximo 11 tubos en total (hasta 9 colores + 2 tubos vacíos) para no saturar la vista.
+     * - Incorporación progresiva de incógnitas (?) revelables al quedar libres en la cima,
+     *   tamaños variados de tubos y candados moderados sin hacer niveles imposibles.
      */
     function getLevelConfig(level) {
       const clamped = Math.max(1, Math.min(300, level));
@@ -1095,16 +1098,21 @@
 
       if (clamped <= 25) {
         const colors = clamped <= 16 ? 5 : 6;
-        const mixed = clamped % 3 === 0;
+        const hasMystery = clamped >= 12 && clamped % 2 === 0;
+        const mixed = !hasMystery && clamped % 3 === 0;
         const caps = mixed
           ? [5, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 4, 4]
           : Array(colors + 2).fill(4);
         return {
           level: clamped, colors, emptyTubes: 2,
           capacities: caps,
-          mysteryMode: false, mysteryDepth: 0, lockedCount: 0,
-          modeTag: mixed ? 'Tubos Mixtos' : 'Clásico',
-          desc: mixed ? 'Combina tubos altos (5) y compactos (3) con estrategia' : 'Ordena cada color en su propio tubo'
+          mysteryMode: hasMystery,
+          mysteryDepth: 1,
+          lockedCount: 0,
+          modeTag: hasMystery ? 'Misterio ?' : (mixed ? 'Tubos Mixtos' : 'Clásico'),
+          desc: hasMystery
+            ? 'Las pelotitas con ? se revelan al quedar libres arriba'
+            : (mixed ? 'Combina tubos altos (5) y compactos (3) con estrategia' : 'Ordena cada color en su propio tubo')
         };
       }
 
@@ -1114,14 +1122,18 @@
         const caps = variant === 1
           ? [5, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 4, 4]
           : Array(colors + 2).fill(4);
+        const mysteryMode = variant === 2 || clamped % 4 === 0;
+        const mysteryDepth = clamped <= 42 ? 1 : 2;
         return {
           level: clamped, colors, emptyTubes: 2,
           capacities: caps,
-          mysteryMode: variant === 2,
-          mysteryDepth: clamped <= 42 ? 1 : 2,
+          mysteryMode,
+          mysteryDepth,
           lockedCount: 0,
-          modeTag: variant === 2 ? 'Incógnitas ?' : (variant === 1 ? 'Tubos Mixtos' : 'Estrategia'),
-          desc: variant === 2 ? 'Descubre las pelotitas ocultas (?) liberando las superiores' : 'Aprovecha los 2 tubos libres para maniobrar'
+          modeTag: mysteryMode ? 'Incógnitas ?' : (variant === 1 ? 'Tubos Mixtos' : 'Estrategia'),
+          desc: mysteryMode
+            ? 'Descubre los colores ocultos (?) levantando las pelotitas superiores'
+            : 'Aprovecha los 2 tubos libres para maniobrar'
         };
       }
 
@@ -1132,14 +1144,18 @@
         if (variant === 1) caps = Array(colors + 2).fill(5);
         if (variant === 2) caps = [6, 5, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 5, 4];
 
+        const mysteryMode = variant === 3 || clamped % 3 === 0;
+        const lockedCount = clamped % 5 === 0 ? 1 : 0;
         return {
           level: clamped, colors, emptyTubes: 2,
           capacities: caps,
-          mysteryMode: variant === 3,
-          mysteryDepth: 2,
-          lockedCount: clamped % 5 === 0 ? 1 : 0,
-          modeTag: variant === 1 ? 'Tubos Altos (5)' : (variant === 2 ? 'Asimétrico' : (clamped % 5 === 0 ? 'Tubo Sellado 🔒' : 'Avanzado')),
-          desc: clamped % 5 === 0 ? 'Completa 1 tubo para abrir el tubo sellado' : 'Planifica cada movimiento para lograr 3 estrellas'
+          mysteryMode,
+          mysteryDepth: clamped <= 90 ? 1 : 2,
+          lockedCount,
+          modeTag: mysteryMode ? 'Incógnitas ?' : (variant === 1 ? 'Tubos Altos (5)' : (variant === 2 ? 'Asimétrico' : (lockedCount ? 'Tubo Sellado 🔒' : 'Avanzado'))),
+          desc: lockedCount
+            ? 'Completa 1 tubo para abrir el tubo sellado'
+            : (mysteryMode ? 'Las ? se revelan al quedar arriba; usa los tubos vacíos con calma' : 'Planifica cada movimiento para lograr 3 estrellas')
         };
       }
 
@@ -1150,14 +1166,17 @@
         if (variant === 1) caps = Array(colors + 2).fill(5);
         if (variant === 2) caps = [6, 6, 3, 3, ...Array(Math.max(0, colors - 4)).fill(4), 5, 4];
 
+        const mysteryMode = variant === 0 || variant === 3 || clamped % 2 === 0;
         return {
           level: clamped, colors, emptyTubes: 2,
           capacities: caps,
-          mysteryMode: variant === 0 || variant === 3,
+          mysteryMode,
           mysteryDepth: 2,
           lockedCount: clamped % 3 === 0 ? 1 : 0,
-          modeTag: variant === 2 ? 'Asimétrico' : (clamped % 3 === 0 ? 'Tubo Sellado 🔒' : 'Experto'),
-          desc: 'Combina tubos de distinto tamaño con cabeza fría'
+          modeTag: mysteryMode ? 'Misterio Maestro ?' : (variant === 2 ? 'Asimétrico' : (clamped % 3 === 0 ? 'Tubo Sellado 🔒' : 'Experto')),
+          desc: mysteryMode
+            ? 'Revela las ? paso a paso y combina tamaños de tubo sin saturar huecos'
+            : 'Combina tubos de distinto tamaño con cabeza fría'
         };
       }
 
@@ -1167,14 +1186,15 @@
       if (variant === 1) caps = [6, 6, 5, 3, 3, 5, 5, 5, 4, 5, 5];
       if (variant === 2) caps = Array(colors + 2).fill(4);
 
+      const mysteryMode = variant !== 2;
       return {
         level: clamped, colors, emptyTubes: 2,
         capacities: caps,
-        mysteryMode: variant === 0 || variant === 3,
-        mysteryDepth: 2,
+        mysteryMode,
+        mysteryDepth: variant === 0 ? 3 : 2,
         lockedCount: clamped % 2 === 0 ? 1 : 0,
-        modeTag: 'Gran Maestro',
-        desc: 'Desafío maestro: 100% resoluble con pura lógica'
+        modeTag: mysteryMode ? 'Gran Misterio ?' : 'Gran Maestro',
+        desc: 'Desafío supremo: 100% resoluble con lógica y revelación progresiva'
       };
     }
 
@@ -1557,10 +1577,6 @@
         return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
       }
 
-      /**
-       * CORREGIDO: Un tubo solo se considera completado si reúne TODAS las pelotitas
-       * de ese color presentes en el nivel, sin ocultas (?) y sin candado.
-       */
       isTubeCompleted(tube) {
         if (tube.locked || tube.layers.length === 0) return false;
         if (tube.layers.some(l => l.hidden)) return false;
@@ -1592,10 +1608,6 @@
         this.lockStatusEl.classList.remove('hidden');
       }
 
-      /**
-       * CORREGIDO: Verifica si existe algún movimiento legal real, incluyendo vaciar
-       * tubos llenos de menor capacidad hacia tubos con espacio disponible.
-       */
       hasAnyValidMove() {
         for (let i = 0; i < this.tubes.length; i++) {
           const src = this.tubes[i];
@@ -1603,7 +1615,6 @@
           const topSrc = src.layers[src.layers.length - 1];
           if (topSrc.hidden) continue;
 
-          // Si el tubo ya contiene todas las bolas de ese color y no hay otro tubo con ese color, no necesita moverse
           const sameColorCount = this.colorTotals[topSrc.color] || src.layers.length;
           const allOfColorHere = src.layers.length === sameColorCount && src.layers.every(l => l.color === topSrc.color);
           if (allOfColorHere) continue;
